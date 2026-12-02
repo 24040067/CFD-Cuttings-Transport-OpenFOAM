@@ -1,11 +1,392 @@
 % !TEX root = ./thesis.tex
-% =========================================================================
-% CHAPTER 3: METHODOLOGY
-% =========================================================================
-
-
-
 \chapter{Methodology}
+\label{chap:methodology}
 
+This chapter details the numerical methodology, governing partial differential equations, Finite Volume Method (FVM) discretization, computational domain meshing, boundary conditions, and validation protocols developed to simulate solid--liquid multiphase cuttings transport in an eccentric horizontal wellbore using the open-source Computational Fluid Dynamics (CFD) toolbox \textbf{OpenFOAM v2406}.
 
+% =========================================================================
+\section{Research Workflow and Two-Stage Execution Plan}
+\label{sec:workflow}
 
+To ensure numerical stability and isolate physical transport mechanisms prior to executing computationally intensive three-dimensional (3D) multiphase runs, the research methodology is structured into two sequential stages spanning Final Year Project 1 (FYP 1) and Final Year Project 2 (FYP 2):
+
+\begin{enumerate}
+    \item \textbf{Stage 1 (FYP 1 --- Numerical Verification and Baseline Setup):} Formulation of the governing continuum and granular transport equations, followed by a progressive two-dimensional (2D) single-phase verification pipeline in OpenFOAM:
+    \begin{itemize}
+        \item \textit{Case 1 (\texttt{stokesCavity}):} Verification of viscous-dominated creeping flow stability ($\mathrm{Co} \le 0.20$) and cell-to-node post-processing calibration in ParaView.
+        \item \textit{Case 2 (\texttt{eccentricNS\_clean}):} Verification of Newtonian Navier--Stokes rotational Couette flow and hydrodynamic pressure-wedge formation in a 2D eccentric annulus ($e = 0.623$) at $60\text{ RPM}$.
+        \item \textit{Case 3 (\texttt{eccentric\_HB}):} Implementation and verification of non-Newtonian Herschel--Bulkley rheology ($\tau = \tau_y + K\dot{\gamma}^n$) to capture localized shear-thinning liquefaction around the rotating drillpipe versus unyielded plug formation in the upper annulus.
+    \end{itemize}
+    This stage concludes with 3D structured hexahedral mesh generation (\texttt{blockMesh}) and a grid independence study.
+
+    \item \textbf{Stage 2 (FYP 2 --- Multiphase Validation and Parametric Matrix):} Extension of the verified numerical framework into a 3D Eulerian--Eulerian two-fluid model (\texttt{twoPhaseEulerFoam}) coupled with the Kinetic Theory of Granular Flow (KTGF). The multiphase solver is first validated against experimental flow-loop measurements \citep{Osgouei2010, Shehab2015} using Newtonian water, and subsequently deployed across a 16-run non-Newtonian Herschel--Bulkley parametric matrix to map cross-sectional bed erosion and flow regime transitions.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Summary of the Two-Stage CFD Methodology Roadmap}
+\label{tab:workflow_summary}
+\begin{tabularx}{\textwidth}{llXX}
+\toprule
+\textbf{Phase} & \textbf{OpenFOAM Solver} & \textbf{Physical Scope} & \textbf{Key Deliverable} \\
+\midrule
+FYP 1 (Stage 1A) & \texttt{icoFoam} & 2D viscous creeping flow & Courant number ($\mathrm{Co}$) stability baseline \\
+FYP 1 (Stage 1B) & \texttt{pimpleFoam} & 2D Newtonian \& Herschel--Bulkley eccentric annulus ($60\text{ RPM}$) & Verification of shear-thinning and plug zones \\
+FYP 1 (Stage 1C) & \texttt{blockMesh} / \texttt{checkMesh} & 3D eccentric wellbore ($e = 0.623$) & Grid-independent 3D hexahedral mesh \\
+FYP 2 (Stage 2A) & \texttt{twoPhaseEulerFoam} & 3D water--cuttings benchmark & Validation against \citet{Osgouei2010} ($<10\%$ error) \\
+FYP 2 (Stage 2B) & \texttt{twoPhaseEulerFoam} & 3D Herschel--Bulkley mud + cuttings & 16-run parametric matrix \& flow regime map \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =========================================================================
+\section{Governing Mathematical Equations}
+\label{sec:governing_equations}
+
+\subsection{Single-Phase Verification Equations and Herschel--Bulkley Rheology}
+For the preliminary single-phase verification cases, the drilling fluid is treated as an incompressible continuum governed by the conservation of mass and momentum:
+\begin{equation}
+    \nabla \cdot \mathbf{u} = 0
+    \label{eq:sp_continuity}
+\end{equation}
+\begin{equation}
+    \rho \left( \frac{\partial \mathbf{u}}{\partial t} + \mathbf{u} \cdot \nabla \mathbf{u} \right) = -\nabla P + \nabla \cdot \boldsymbol{\tau} + \rho \mathbf{g}
+    \label{eq:sp_momentum}
+\end{equation}
+where $\mathbf{u}$ is the fluid velocity vector, $\rho$ is the fluid density, $P$ is the static pressure, $\mathbf{g}$ is the gravitational acceleration vector, and $\boldsymbol{\tau}$ is the deviatoric viscous stress tensor.
+
+For non-Newtonian water-based drilling muds exhibiting both a finite yield stress and shear-thinning behavior, the constitutive relationship is modeled using the \textbf{Herschel--Bulkley} rheological law \citep{Sorgun2010, Hajipour2020}:
+\begin{equation}
+    \tau = \tau_y + K \dot{\gamma}^n \quad \text{for } \tau > \tau_y, \qquad \dot{\gamma} = 0 \quad \text{for } \tau \le \tau_y
+    \label{eq:hb_model}
+\end{equation}
+where $\tau_y$ is the yield stress ($\text{Pa}$), $K$ is the fluid consistency index ($\text{Pa}\cdot\text{s}^n$), $n$ is the flow behavior index ($n < 1$ for shear-thinning fluids), and $\dot{\gamma} = \sqrt{2 \mathbf{D}:\mathbf{D}}$ is the scalar shear rate magnitude derived from the rate-of-deformation tensor $\mathbf{D} = \frac{1}{2}(\nabla \mathbf{u} + \nabla \mathbf{u}^T)$. To avoid numerical singularities as $\dot{\gamma} \to 0$ in unyielded plug cores, OpenFOAM regularizes the effective kinematic viscosity $\nu_{\text{eff}}$ between upper and lower bounds:
+\begin{equation}
+    \nu_{\text{eff}}(\dot{\gamma}) = \min \left( \nu_0, \; \frac{\tau_y}{\rho \dot{\gamma}} + \frac{K}{\rho} \dot{\gamma}^{n-1} \right)
+    \label{eq:hb_viscosity}
+\end{equation}
+
+\subsection{Multiphase Eulerian--Eulerian Transport Equations}
+In the 3D multiphase model (\texttt{twoPhaseEulerFoam}), the continuous drilling mud ($l$) and dispersed solid rock cuttings ($s$) are treated as interpenetrating continua sharing the computational domain via their respective volume fractions $\alpha_l$ and $\alpha_s$, subject to the space-conservation constraint \citep{Khaled2020, Shehab2015}:
+\begin{equation}
+    \alpha_l + \alpha_s = 1
+    \label{eq:vol_fraction_sum}
+\end{equation}
+
+Assuming isothermal flow and negligible interphase mass transfer, the phase-averaged continuity equations for the liquid and solid phases are:
+\begin{equation}
+    \frac{\partial}{\partial t}(\alpha_l \rho_l) + \nabla \cdot (\alpha_l \rho_l \mathbf{u}_l) = 0
+    \label{eq:mp_cont_l}
+\end{equation}
+\begin{equation}
+    \frac{\partial}{\partial t}(\alpha_s \rho_s) + \nabla \cdot (\alpha_s \rho_s \mathbf{u}_s) = 0
+    \label{eq:mp_cont_s}
+\end{equation}
+
+The corresponding momentum conservation equations for the continuous liquid phase and the dispersed granular solid phase are formulated as:
+\begin{equation}
+    \frac{\partial}{\partial t}(\alpha_l \rho_l \mathbf{u}_l) + \nabla \cdot (\alpha_l \rho_l \mathbf{u}_l \mathbf{u}_l) = -\alpha_l \nabla P + \nabla \cdot (\alpha_l \boldsymbol{\tau}_l) + \alpha_l \rho_l \mathbf{g} + K_{ls}(\mathbf{u}_s - \mathbf{u}_l) + \mathbf{F}_{\text{vm},l}
+    \label{eq:mp_mom_l}
+\end{equation}
+\begin{equation}
+    \frac{\partial}{\partial t}(\alpha_s \rho_s \mathbf{u}_s) + \nabla \cdot (\alpha_s \rho_s \mathbf{u}_s \mathbf{u}_s) = -\alpha_s \nabla P - \nabla P_s + \nabla \cdot (\alpha_s \boldsymbol{\tau}_s) + \alpha_s \rho_s \mathbf{g} + K_{ls}(\mathbf{u}_l - \mathbf{u}_s) + \mathbf{F}_{\text{vm},s}
+    \label{eq:mp_mom_s}
+\end{equation}
+where $P_s$ is the solid granular pressure, $\boldsymbol{\tau}_s$ is the solid phase stress tensor, $K_{ls}$ is the interphase momentum exchange (drag) coefficient, and $\mathbf{F}_{\text{vm}}$ accounts for virtual mass acceleration effects ($C_{\text{vm}} = 0.5$).
+
+\subsection{Interphase Drag and Kinetic Theory of Granular Flow (KTGF)}
+Interphase momentum transfer between the carrier fluid and spherical rock cuttings of diameter $d_p$ is closed via the \textbf{Wen and Yu} drag model, which extends Stokes drag to dense particle suspensions \citep{Shehab2015, Hajipour2020}:
+\begin{equation}
+    K_{ls} = \frac{3}{4} C_D \frac{\alpha_s \alpha_l \rho_l |\mathbf{u}_l - \mathbf{u}_s|}{d_p} \alpha_l^{-2.65}
+    \label{eq:wen_yu}
+\end{equation}
+where the single-sphere drag coefficient $C_D$ depends on the particle Reynolds number $\mathrm{Re}_p = \frac{\alpha_l \rho_l |\mathbf{u}_l - \mathbf{u}_s| d_p}{\mu_l}$:
+\begin{equation}
+    C_D = \begin{cases}
+        \dfrac{24}{\mathrm{Re}_p} \left(1 + 0.15\,\mathrm{Re}_p^{0.687}\right), & \mathrm{Re}_p < 1000 \\[1.2ex]
+        0.44, & \mathrm{Re}_p \ge 1000
+    \end{cases}
+    \label{eq:cd_wenyu}
+\end{equation}
+
+Particle--particle collisions and sustained frictional contact within dense cuttings beds ($\alpha_s \to \alpha_{s,\max} = 0.63$) are modeled using the \textbf{Kinetic Theory of Granular Flow (KTGF)}, which solves a transport equation for granular temperature $\Theta_s = \frac{1}{3}\langle \mathbf{u}_s' \cdot \mathbf{u}_s' \rangle$:
+\begin{equation}
+    \frac{3}{2} \left[ \frac{\partial}{\partial t}(\alpha_s \rho_s \Theta_s) + \nabla \cdot (\alpha_s \rho_s \mathbf{u}_s \Theta_s) \right] = (-P_s \mathbf{I} + \boldsymbol{\tau}_s) : \nabla \mathbf{u}_s + \nabla \cdot (k_{\Theta_s} \nabla \Theta_s) - \gamma_{\Theta_s} + \phi_{ls}
+    \label{eq:ktgf_theta}
+\end{equation}
+where $k_{\Theta_s}$ is the granular conductivity (Syamlal model), $\gamma_{\Theta_s}$ is the collisional energy dissipation governed by the particle restitution coefficient ($e_{ss} = 0.90$), and $\phi_{ls}$ is interphase kinetic energy exchange. Solid granular pressure $P_s$ is computed via the Lun formulation, while high-concentration bed friction ($\alpha_s > 0.50$) is governed by the Johnson--Jackson frictional stress model with an internal angle of friction $\phi = 28.5^\circ$. Turbulence in the continuous liquid phase is resolved using the standard $k\text{--}\varepsilon$ model.
+
+% =========================================================================
+\section{Numerical Method}
+\label{sec:numerical_method}
+
+To solve the coupled, non-linear partial differential equations governing single-phase rheology and multiphase solid--liquid cuttings transport, the computational domain is discretized using the \textbf{Finite Volume Method (FVM)} in \textbf{OpenFOAM v2406}. Unlike finite-difference or standard finite-element formulations, FVM integrates the conservation laws directly over discrete contiguous control volumes, guaranteeing strict local conservation of mass, momentum, and phase volume fractions across every cell face.
+
+\subsection{Finite Volume Discretization and Gauss's Divergence Theorem}
+The computational domain is subdivided into $N$ non-overlapping hexahedral control volumes $V_P$ bounded by planar cell faces $f$ with outward-pointing surface area vectors $\mathbf{A}_f$. Any generalized phase transport equation for an intensive scalar or vector property $\phi$ is expressed in conservative integral form over control volume $V_P$ as:
+\begin{equation}
+    \int_{V_P} \frac{\partial (\alpha \rho \phi)}{\partial t} \, dV + \int_{V_P} \nabla \cdot (\alpha \rho \mathbf{u} \phi) \, dV = \int_{V_P} \nabla \cdot (\Gamma_\phi \nabla \phi) \, dV + \int_{V_P} S_\phi \, dV
+    \label{eq:fvm_integral_form}
+\end{equation}
+where $\Gamma_\phi$ denotes the effective diffusion coefficient and $S_\phi$ represents volumetric source and sink terms (shared pressure gradient, gravitational body force, and interphase drag).
+
+Applying \textbf{Gauss's Divergence Theorem} converts the volume integrals of convective and diffusive flux divergences into discrete surface summations over all faces $f$ enclosing cell $P$:
+\begin{equation}
+    \frac{\partial}{\partial t}(\alpha \rho \phi)_P V_P + \sum_{f} F_m \phi_f = \sum_{f} (\Gamma_\phi)_f (\nabla \phi)_f \cdot \mathbf{A}_f + S_P V_P
+    \label{eq:fvm_semi_discrete}
+\end{equation}
+where $F_m = (\alpha \rho \mathbf{u})_f \cdot \mathbf{A}_f$ is the convective mass flux crossing face $f$. Expressing face-interpolated values $\phi_f$ and normal gradients $(\nabla \phi)_f \cdot \mathbf{A}_f$ in terms of the cell-centered value $\phi_P$ and its neighboring cell values $\phi_N$ transforms Equation~\eqref{eq:fvm_semi_discrete} into a coupled linear algebraic equation for each cell:
+\begin{equation}
+    a_P \phi_P + \sum_{N} a_N \phi_N = b_P \quad \Longleftrightarrow \quad [A]\{\phi\} = \{B\}
+    \label{eq:fvm_linear_system}
+\end{equation}
+where $a_P$ is the central diagonal coefficient, $a_N$ are the off-diagonal neighbor influence coefficients, and $b_P$ is the explicit source vector.
+
+\subsection{Temporal and Spatial Discretization Schemes}
+Each differential operator in Equation~\eqref{eq:fvm_semi_discrete} is discretized using the numerical schemes specified in \texttt{system/fvSchemes}:
+
+\begin{itemize}
+    \item \textbf{Temporal Discretization (\texttt{ddtSchemes}):} Transient accumulation is integrated using the implicit first-order Euler scheme:
+    \begin{equation}
+        \frac{\partial (\alpha \rho \phi)_P}{\partial t} \approx \frac{(\alpha \rho \phi)_P^{n} - (\alpha \rho \phi)_P^{n-1}}{\Delta t}
+        \label{eq:euler_scheme}
+    \end{equation}
+    where superscripts $n$ and $n-1$ denote the current and previous time levels separated by time step $\Delta t$.
+
+    \item \textbf{Convective Flux Discretization (\texttt{divSchemes}):} Face values $\phi_f$ in the convective term $\sum_f F_m \phi_f$ are evaluated using Total Variation Diminishing (TVD) flux limiters to suppress numerical dispersion and preserve boundedness:
+    \begin{equation}
+        \phi_f = \phi_P + \frac{1}{2}\psi(r)\left(\phi_N - \phi_P\right)
+        \label{eq:tvd_limiter}
+    \end{equation}
+    where $r$ is the ratio of consecutive upwind-to-downwind gradients and $\psi(r)$ is the flux limiter function. Phase-fraction convection $\nabla \cdot (\alpha_s \mathbf{u}_s)$ uses the bounded \texttt{Gauss vanLeer} limiter ($\psi(r) = \frac{r + |r|}{1 + |r|}$) to enforce $0 \le \alpha_s \le \alpha_{s,\max}$, whereas momentum convection uses second-order \texttt{Gauss linearUpwind}.
+
+    \item \textbf{Diffusive and Gradient Discretization (\texttt{laplacianSchemes}, \texttt{gradSchemes}):} Cell-centered gradients $\nabla \phi$ are computed via second-order \texttt{Gauss linear} interpolation. Diffusive fluxes are discretized using \texttt{Gauss linear corrected}, which splits the surface-normal gradient into an implicit orthogonal component and an explicit non-orthogonal correction vector to maintain accuracy across the curved eccentric annulus.
+\end{itemize}
+
+\subsection{Time-Step Stability and Courant--Friedrichs--Lewy (CFL) Criterion}
+To guarantee temporal stability and prevent convective information from skipping across computational cells within a single time step, adaptive time-stepping is governed by the local Courant number ($\mathrm{Co}$) and phase Courant number ($\mathrm{Co}_\alpha$):
+\begin{equation}
+    \mathrm{Co} = \frac{\Delta t}{2 V_P} \sum_{f} |\phi_f| \le \mathrm{Co}_{\max}
+    \label{eq:cfl_condition}
+\end{equation}
+In the 2D single-phase verification runs, a fixed time step of $\Delta t = 2.0 \times 10^{-4}\text{ s}$ maintains $\mathrm{Co} \le 0.20$. In the 3D multiphase simulations, OpenFOAM dynamically adjusts $\Delta t$ at every step to enforce $\mathrm{Co}_{\max} \le 0.50$ and $\mathrm{Co}_{\alpha,\max} \le 0.20$.
+
+\subsection{Pressure--Velocity Coupling and Linear Solvers}
+Because incompressible continuity imposes a divergence-free kinematic constraint rather than an explicit pressure transport equation, pressure--velocity coupling is solved using the segregated iterative \textbf{PIMPLE} algorithm (combining PISO and SIMPLE) configured in \texttt{system/fvSolution}:
+\begin{enumerate}
+    \item \textbf{Phase Fraction Predictor (\texttt{MULES}):} Solves the solid continuity equation using the Multidimensional Universal Limiter for Explicit Solution (\texttt{MULES}) to guarantee strict volume fraction conservation ($\alpha_l + \alpha_s = 1$).
+    \item \textbf{Momentum Predictor:} Assembles and solves the discretized momentum equations using a preconditioned Bi-Conjugate Gradient Stabilized (\texttt{PBiCGStab}) solver with Diagonal Incomplete LU (\texttt{DILU}) preconditioning to obtain intermediate velocity fields $\mathbf{u}_l^*$ and $\mathbf{u}_s^*$.
+    \item \textbf{Pressure--Correction Loops:} Constructs the shared pressure Poisson equation from the combined continuity constraint and solves it using the Geometric-Algebraic Multi-Grid (\texttt{GAMG}) solver with a Diagonal Incomplete Cholesky (\texttt{DIC}) smoother, iteratively correcting face fluxes and velocities until normalized residuals fall below $10^{-6}$.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Summary of Numerical Discretization Schemes and Linear Solvers in OpenFOAM}
+\label{tab:numerical_schemes}
+\begin{tabularx}{\textwidth}{llX}
+\toprule
+\textbf{Term / Parameter} & \textbf{OpenFOAM Keyword} & \textbf{Numerical Formulation / Purpose} \\
+\midrule
+Time derivative & \texttt{Euler} & First-order implicit backward time integration \\
+Gradient operator & \texttt{Gauss linear} & Second-order central differencing \\
+Momentum advection & \texttt{Gauss linearUpwind} & Second-order upwind-biased scheme \\
+Phase fraction advection & \texttt{Gauss vanLeer} & Bounded TVD limiter preventing $\alpha_s$ overshoots \\
+Laplacian diffusion & \texttt{Gauss linear corrected} & Orthogonal + explicit non-orthogonal correction \\
+Pressure linear solver & \texttt{GAMG} (\texttt{DIC} smoother) & Multi-grid solver, tolerance $10^{-7}$ \\
+Momentum / KTGF solver & \texttt{PBiCGStab} (\texttt{DILU}) & Iterative Krylov solver, tolerance $10^{-6}$ \\
+Coupling algorithm & \texttt{PIMPLE} & 3 outer correctors, 2 PISO loops, 1 non-orthogonal loop \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Summary of 2D Single-Phase Verification Benchmarks in OpenFOAM v2406}
+\label{tab:single_phase_verification}
+\begin{tabularx}{\textwidth}{lcccX}
+\toprule
+\textbf{Verification Case} & \textbf{Solver} & \textbf{Kinematics / Rheology} & \textbf{Max $\mathrm{Co}$} & \textbf{Verified Physical \& Numerical Outcome} \\
+\midrule
+\texttt{stokesCavity} & \texttt{icoFoam} & Creeping flow ($\nu = 0.01\text{ m}^2/\text{s}$) & $\le 0.20$ & Symmetric viscous diffusion and stable pressure--velocity convergence on $100\times 100$ grid. \\
+\texttt{eccentricNS\_clean} & \texttt{icoFoam} & Newtonian ($\nu = 10^{-4}\text{ m}^2/\text{s}$, $60\text{ RPM}$) & $< 0.20$ & Eccentric Couette shear profile ($U_x \in [-0.12, +0.15]\text{ m/s}$) and hydrodynamic lubrication pressure wedge ($p \in [-7.8\times 10^{-4}, +6.4\times 10^{-3}]\text{ m}^2/\text{s}^2$). \\
+\texttt{eccentric\_HB} & \texttt{pimpleFoam} & Herschel--Bulkley ($\tau_y = 4\text{ Pa}$, $K = 0.4\text{ Pa}\cdot\text{s}^n$, $n = 0.65$) & $< 0.20$ & Localized shear-thinning ring ($\nu_{\text{eff}} \approx 1.1\times 10^{-4}\text{ m}^2/\text{s}$) around rotating pipe and unyielded plug core ($\nu_0 = 1.0\times 10^{-2}\text{ m}^2/\text{s}$) in wide upper annulus. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =========================================================================
+\section{Computational Geometry and Meshing Strategy}
+\label{sec:geometry_meshing}
+
+\subsection{Benchmark Annular Geometry}
+The computational domain reproduces the horizontal eccentric annular test section ($90^\circ$ inclination) of the Middle East Technical University (METU) cuttings transport flow loop \citep{Osgouei2010, Sorgun2010}. Dimensionless annular eccentricity $e$ is defined as:
+\begin{equation}
+    e = \frac{\delta}{R_w - R_p}
+    \label{eq:eccentricity}
+\end{equation}
+where $R_w$ is the inner radius of the outer wellbore casing, $R_p$ is the outer radius of the inner drillpipe, and $\delta$ is the downward vertical offset between the pipe and casing centers. Table~\ref{tab:geometry_dims} summarizes the exact geometric parameters implemented in OpenFOAM.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Geometric Dimensions of the Horizontal Eccentric Wellbore Domain}
+\label{tab:geometry_dims}
+\begin{tabularx}{\textwidth}{lclX}
+\toprule
+\textbf{Geometric Parameter} & \textbf{Symbol} & \textbf{Value} & \textbf{Source / Notes} \\
+\midrule
+Outer wellbore (casing) diameter & $D_w$ & $0.073914\text{ m}$ & $R_w = 0.036957\text{ m}$ \citep{Osgouei2010} \\
+Inner drillpipe outer diameter & $D_p$ & $0.046990\text{ m}$ & $R_p = 0.023495\text{ m}$ \citep{Osgouei2010} \\
+Hydraulic diameter & $D_h$ & $0.026924\text{ m}$ & $D_h = D_w - D_p$ \\
+Dimensionless eccentricity & $e$ & $0.623$ & Downward pipe sag toward low side \\
+Downward radial center offset & $\delta$ & $0.008387\text{ m}$ & Bottom clearance gap $= 5.08\text{ mm}$ \citep{Shehab2015} \\
+Wellbore inclination angle & $\theta$ & $90^\circ$ & Horizontal wellbore configuration \\
+CFD computational domain length & $L$ & $0.9080\text{ m}$ & $\approx 33.7 D_h$ fully developed section \citep{Shehab2015} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Structured Hexahedral Mesh Generation and Grid Independence}
+The 3D annular volume is discretized using OpenFOAM's native structured mesh generator (\texttt{blockMesh}) via a 4-block O-grid topology mapped onto curved inner and outer cylindrical arcs. Structured hexahedral elements are aligned directly with the primary axial ($z$) and azimuthal ($\theta$) flow directions to minimize numerical diffusion across the narrow $5.08\text{ mm}$ lower clearance. Mesh quality is verified using \texttt{checkMesh} to ensure maximum non-orthogonality remains well below $70^\circ$ and zero skewed or negative-volume cells exist.
+
+To eliminate spatial discretization error prior to running the full parametric study, a three-level grid independence study is established by systematically refining radial, azimuthal, and axial cell counts (Coarse: $\sim 1.15 \times 10^5$ cells; Medium: $\sim 2.30 \times 10^5$ cells; Fine: $\sim 4.60 \times 10^5$ cells). The steady-state frictional pressure gradient ($\Delta P / L$) and cross-sectional solid holdup ($C_c\%$) are monitored across grid levels, selecting the optimal mesh where further refinement alters predicted pressure drop by less than $2\%$.
+
+% =========================================================================
+\section{Boundary Conditions, Fluid Properties, and Parametric Matrix}
+\label{sec:bc_and_matrix}
+
+\subsection{Material and Rheological Properties}
+Table~\ref{tab:material_props} lists the physical properties assigned in \texttt{constant/transportProperties} and \texttt{constant/phaseProperties} for both the Newtonian water validation baseline and the non-Newtonian Herschel--Bulkley drilling mud simulations.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Fluid and Solid Cuttings Properties Configured in OpenFOAM}
+\label{tab:material_props}
+\begin{tabularx}{\textwidth}{llcl}
+\toprule
+\textbf{Phase / Model} & \textbf{Parameter} & \textbf{Value} & \textbf{Reference} \\
+\midrule
+\textbf{Carrier Fluid (Validation)} & Water density ($\rho_l$) & $998.5\text{ kg/m}^3$ & \citet{Osgouei2010} \\
+ & Water kinematic viscosity ($\nu_l$) & $1.004 \times 10^{-6}\text{ m}^2/\text{s}$ & \citet{Shehab2015} \\
+\midrule
+\textbf{Carrier Fluid (Parametric)} & Drilling mud density ($\rho_l$) & $1000.0\text{ kg/m}^3$ & \citet{Hajipour2020} \\
+ & Yield stress ($\tau_y$) & $4.0\text{ Pa}$ & \citet{Sorgun2010} \\
+ & Consistency index ($K$) & $0.40\text{ Pa}\cdot\text{s}^n$ & \citet{Sorgun2010} \\
+ & Flow behavior index ($n$) & $0.65$ & Shear-thinning mud \\
+\midrule
+\textbf{Dispersed Cuttings} & Mean particle diameter ($d_p$) & $0.00201\text{ m}$ ($2.01\text{ mm}$) & \citet{Osgouei2010} \\
+ & Solid particle density ($\rho_s$) & $2761.4\text{ kg/m}^3$ & \citet{Osgouei2010} \\
+ & Maximum packing limit ($\alpha_{s,\max}$) & $0.63$ & KTGF dense bed limit \\
+ & Particle restitution coeff. ($e_{ss}$) & $0.90$ & Elastic--inelastic collision \\
+ & Feed cuttings concentration ($\alpha_{s,\text{in}}$) & $0.04$ ($4\%$ by volume) & Constant ROP feed \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Boundary Conditions}
+Boundary patches are defined at the annular \texttt{inlet} ($z = 0$), \texttt{outlet} ($z = 0.9080\text{ m}$), \texttt{innerWall} (rotating drillpipe), and \texttt{outerWall} (stationary casing):
+\begin{itemize}
+    \item \textbf{Inlet (\texttt{z = 0}):} Uniform axial velocity (\texttt{fixedValue}) for both liquid and solid phases ($\mathbf{u}_l = \mathbf{u}_s = (0, 0, U_{\text{in}})$), uniform solid volume fraction ($\alpha_s = 0.04$), and \texttt{zeroGradient} dynamic pressure ($p_{\text{rgh}}$).
+    \item \textbf{Outlet (\texttt{z = L}):} Fixed reference pressure ($p_{\text{rgh}} = 0\text{ Pa}$) with \texttt{inletOutlet} velocity and \texttt{zeroGradient} volume fraction conditions to prevent backflow instabilities.
+    \item \textbf{Inner Drillpipe Wall (\texttt{innerWall}):} Enforces solid-body rotation via \texttt{rotatingWallVelocity} centered at the eccentric offset $(0, -0.008387, 0)\text{ m}$ about the axial $z$-axis with angular speed $\Omega = 2\pi N / 60\text{ rad/s}$ for the liquid phase, coupled with a Johnson--Jackson \texttt{partialSlip} granular boundary for the solid phase.
+    \item \textbf{Outer Casing Wall (\texttt{outerWall}):} Strict \texttt{noSlip} condition ($\mathbf{u}_l = \mathbf{0}$) for the drilling fluid and Johnson--Jackson \texttt{partialSlip} for the cuttings phase.
+\end{itemize}
+
+\subsection{16-Run Parametric Simulation Matrix}
+Following benchmark validation, 16 steady-state multiphase simulations are executed across four axial circulation velocities ($U_{\text{in}} \in \{1.2, 1.6, 2.0, 2.4\}\text{ m/s}$) and four drillpipe rotational speeds ($\Omega \in \{0, 40, 80, 120\}\text{ RPM}$) using Herschel--Bulkley drilling fluid, as detailed in Table~\ref{tab:parametric_matrix}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{16-Run Non-Newtonian Herschel--Bulkley Parametric Test Matrix}
+\label{tab:parametric_matrix}
+\begin{tabular}{cccccc}
+\toprule
+\textbf{Run ID} & \textbf{Inlet Velocity $U_{\text{in}}$ (m/s)} & \textbf{Pipe Rotation $\Omega$ (RPM)} & \textbf{Run ID} & \textbf{Inlet Velocity $U_{\text{in}}$ (m/s)} & \textbf{Pipe Rotation $\Omega$ (RPM)} \\
+\midrule
+Run 01 & 1.2 & 0   & Run 09 & 2.0 & 0   \\
+Run 02 & 1.2 & 40  & Run 10 & 2.0 & 40  \\
+Run 03 & 1.2 & 80  & Run 11 & 2.0 & 80  \\
+Run 04 & 1.2 & 120 & Run 12 & 2.0 & 120 \\
+Run 05 & 1.6 & 0   & Run 13 & 2.4 & 0   \\
+Run 06 & 1.6 & 40  & Run 14 & 2.4 & 40  \\
+Run 07 & 1.6 & 80  & Run 15 & 2.4 & 80  \\
+Run 08 & 1.6 & 120 & Run 16 & 2.4 & 120 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =========================================================================
+\section{Validation and Post-Processing Protocol}
+\label{sec:validation_postproc}
+
+\subsection{Experimental Benchmark Validation}
+Model accuracy is quantified by comparing simulated annular frictional pressure gradients ($\Delta P / L$) and volume-averaged annular cuttings concentrations ($C_c\%$) against the experimental measurements of \citet{Osgouei2010} and the reference CFD results of \citet{Shehab2015} across superficial liquid velocities from $1.23\text{ m/s}$ to $2.14\text{ m/s}$ at $0\text{ RPM}$ and $60\text{ RPM}$. Relative percentage error is evaluated as:
+\begin{equation}
+    \text{Error (\%)} = \left| \frac{\Phi_{\text{CFD}} - \Phi_{\text{Exp}}}{\Phi_{\text{Exp}}} \right| \times 100\%
+    \label{eq:rel_error}
+\end{equation}
+where $\Phi$ represents either $\Delta P / L$ or $C_c\%$, targeting an engineering validation threshold within $\pm 10\%$.
+
+\subsection{ParaView Post-Processing and Flow Regime Classification}
+Converged OpenFOAM time directories are post-processed in \textbf{ParaView} at the fully developed axial plane $z = 0.75\text{ m}$ (upstream of outlet boundary effects):
+\begin{itemize}
+    \item \textbf{Cuttings Bed Height Extraction:} A \texttt{Threshold} filter is applied to the solid volume fraction field ($\alpha_s \in [0.35, 0.63]$) to isolate the settled cuttings layer along the lower casing floor and measure dimensionless bed height ($h_b / D_w$).
+    \item \textbf{Vertical Velocity \& Concentration Profiles:} The \texttt{Plot Over Line} filter is sampled vertically across the narrow bottom gap and wide upper channel to evaluate tangential velocity sweeping and shear-thinning viscosity contours.
+    \item \textbf{Flow Pattern Mapping:} Each of the 16 runs is classified into one of three transport regimes: (i) \textit{Stationary Bed} ($\alpha_s > 0.50$ with $u_{s,z} \approx 0$ at the bottom floor), (ii) \textit{Moving Bed} (sliding/saltating bed layer with $u_{s,z} > 0$), or (iii) \textit{Dispersed Suspension} (no compacted bed layer, $\alpha_s < 0.25$ across the lower clearance).
+\end{itemize}
+
+% =========================================================================
+\section{Project Schedule: Gantt Chart and Key Milestones}
+\label{sec:gantt_milestones}
+
+The complete 28-week research schedule spanning FYP 1 (Weeks 1--14) and FYP 2 (Weeks 15--28) is presented in Table~\ref{tab:gantt_chart}, followed by the key deliverable milestones in Table~\ref{tab:milestones}.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Project Gantt Chart Across FYP 1 (Weeks 1--14) and FYP 2 (Weeks 15--28)}
+\label{tab:gantt_chart}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{l|*{14}{c}|*{14}{c}}
+\toprule
+ & \multicolumn{14}{c|}{\textbf{FYP 1 (Semester 1)}} & \multicolumn{14}{c}{\textbf{FYP 2 (Semester 2)}} \\
+\textbf{Project Activity} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{6} & \textbf{7} & \textbf{8} & \textbf{9} & \textbf{10} & \textbf{11} & \textbf{12} & \textbf{13} & \textbf{14} & \textbf{15} & \textbf{16} & \textbf{17} & \textbf{18} & \textbf{19} & \textbf{20} & \textbf{21} & \textbf{22} & \textbf{23} & \textbf{24} & \textbf{25} & \textbf{26} & \textbf{27} & \textbf{28} \\
+\midrule
+Problem definition \& objectives & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & & & & & & & & & & & & & & & & & & & & & & & & & \\
+Critical literature review & & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & & & & & & & & & & & & & & & & & & & & & \\
+Governing equations \& FVM setup & & & & & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & & & & & & & & & & & & & & & & & & & & \\
+2D single-phase verification (3 cases) & & & & & & & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & & & & & & & & & & & & & & & & & & \\
+3D mesh generation \& grid study & & & & & & & & & & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & & & & & & & & & & & & & & & & \\
+FYP 1 report writing \& defense & & & & & & & & & & & & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & & & & & & & & & & & & & & \\
+Multiphase solver setup & & & & & & & & & & & & & & & $\blacksquare$ & $\blacksquare$ & & & & & & & & & & & & \\
+Benchmark validation (\citeauthor{Osgouei2010}) & & & & & & & & & & & & & & & & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & & & & & & & & & & \\
+16-run parametric simulations & & & & & & & & & & & & & & & & & & & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & & & & \\
+ParaView post-processing \& mapping & & & & & & & & & & & & & & & & & & & & & & & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ & & \\
+Final dissertation \& viva & & & & & & & & & & & & & & & & & & & & & & & & & & $\blacksquare$ & $\blacksquare$ & $\blacksquare$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Summary of Key Project Milestones}
+\label{tab:milestones}
+\begin{tabularx}{\textwidth}{clX}
+\toprule
+\textbf{Timeline} & \textbf{Milestone} & \textbf{Verification Criterion} \\
+\midrule
+Week 10 (FYP 1) & Single-Phase Verification Complete & Converged solutions for \texttt{stokesCavity}, \texttt{eccentricNS\_clean}, and \texttt{eccentric\_HB} in OpenFOAM. \\
+Week 12 (FYP 1) & 3D Mesh \& Grid Independence & Optimal 3D eccentric annulus mesh verified with $<2\%$ variation in pressure drop. \\
+Week 14 (FYP 1) & FYP 1 Report Submission & Submission of Chapters 1--3 and defense presentation. \\
+Week 18 (FYP 2) & Multiphase Benchmark Validation & Agreement within $\pm 10\%$ against \citet{Osgouei2010} experimental $\Delta P/L$ and $C_c\%$ data. \\
+Week 24 (FYP 2) & 16-Run Parametric Matrix Complete & Full dataset across $U_{\text{in}} \in [1.2, 2.4]\text{ m/s}$ and $\Omega \in [0, 120]\text{ RPM}$ solved. \\
+Week 28 (FYP 2) & Final Thesis Submission & Complete dissertation and flow regime optimization guidelines submitted. \\
+\bottomrule
+\end{tabularx}
+\end{table}
