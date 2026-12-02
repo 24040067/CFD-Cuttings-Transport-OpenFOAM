@@ -41,6 +41,16 @@
 \usepackage[T1]{fontenc}
 \usepackage{microtype}
 \usepackage{graphicx}
+\makeatletter
+\expandafter\let\csname ver@subfigure.sty\endcsname\relax
+\let\c@subfigure\relax
+\let\thesubfigure\relax
+\let\c@subtable\relax
+\let\thesubtable\relax
+\let\subfigure\relax
+\let\subtable\relax
+\makeatother
+\usepackage{subcaption}
 \usepackage{subcaption}
 \usepackage[dvipsnames,x11names,rgb]{xcolor}
 \usepackage{siunitx}
@@ -60,8 +70,9 @@
 % Useful for multi-page pages. Either longtable or supertabular is fine; choose any one that you're comfortable with
 \usepackage{longtable}
 \usepackage{supertabular}
-
-
+\usepackage{placeins}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.15}
 \author{AUTHOR NAME}
 \title{THESIS TITLE}
 
