@@ -1,0 +1,84 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{subcaption}
+\usepackage{hyperref}
+
+\title{\textbf{Stage 1B: Newtonian \& Herschel--Bulkley Rotation (\texttt{pimpleFoam}, 60 RPM)}}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-2.5em}
+
+\section{Objective}
+\begin{itemize}
+    \item Verify that the transient incompressible solver (\texttt{pimpleFoam}) accurately captures inertial rotational Couette flow, eccentric journal-bearing pressure wedges, and non-Newtonian Herschel--Bulkley shear-thinning versus unyielded plug formation under $60\text{ RPM}$ drillpipe rotation.
+\end{itemize}
+
+\section{Goal}
+\begin{itemize}
+    \item Quantify the transition from constant-viscosity Newtonian momentum diffusion to yield-stress Herschel--Bulkley localization on the shared eccentric annulus ($e = 0.623$), demonstrating effective viscosity variation across two orders of magnitude ($\nu_{\text{eff}} \in [1.1\times 10^{-4},\, 1.0\times 10^{-2}]\text{ m}^2/\text{s}$) while maintaining $\mathrm{Co}_{\max} < 0.20$.
+\end{itemize}
+
+\section{Problem configuration}
+Stage 1B reuses the exact 2D eccentric annular cross-section verified in Stage 1A ($R_w = 0.036957\text{ m}$, $R_p = 0.023495\text{ m}$, $\delta = 0.008387\text{ m}$, $e = 0.623$, bottom clearance $5.08\text{ mm}$). The inner drillpipe rotates counter-clockwise at $\Omega = 60\text{ RPM}$ ($6.28318\text{ rad/s}$) while the outer casing enforces a strict no-slip condition (Figure~\ref{fig:geom_1b}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{fig_geometry.pdf}
+    \caption{Physical configuration and rotational boundary conditions for Stage 1B on the benchmark eccentric annulus ($e = 0.623$, $\Omega = 60\text{ RPM}$).}
+    \label{fig:geom_1b}
+\end{figure}
+
+Two fluid formulations are compared directly using \texttt{pimpleFoam}:
+\begin{enumerate}
+    \item \textbf{Newtonian Baseline:} Constant kinematic viscosity $\nu = 1.0 \times 10^{-4}\text{ m}^2/\text{s}$.
+    \item \textbf{Herschel--Bulkley Drilling Mud:} Yield-stress shear-thinning rheology $\tau = \tau_y + K\dot{\gamma}^n$ ($\tau_0 = \tau_y/\rho = 4.0\times 10^{-3}\text{ m}^2/\text{s}^2$, $k = K/\rho = 4.0\times 10^{-4}\text{ m}^2/\text{s}^n$, $n = 0.65$), regularized between $\nu_{\infty} = 1.0\times 10^{-5}\text{ m}^2/\text{s}$ and $\nu_0 = 1.0\times 10^{-2}\text{ m}^2/\text{s}$.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Quantitative comparison between Newtonian and Herschel--Bulkley rotational flow at $t = 0.20\text{ s}$ ($\Omega = 60\text{ RPM}$, $e = 0.623$).}
+\label{tab:rheology_comp_1b}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Fluid Model} & \textbf{$U_{\max}$ (m/s)} & \textbf{$p_{\min}$ ($\text{m}^2/\text{s}^2$)} & \textbf{$p_{\max}$ ($\text{m}^2/\text{s}^2$)} & \textbf{$\nu_{\text{eff}}$ Range ($\text{m}^2/\text{s}$)} \\
+\midrule
+Newtonian ($\nu = 10^{-4}$) & $0.148$ & $-7.8 \times 10^{-4}$ & $+6.4 \times 10^{-3}$ & $1.0 \times 10^{-4}$ (const.) \\
+Herschel--Bulkley           & $0.148$ & $-0.44$               & $+0.35$               & $[1.1\times 10^{-4},\; 1.0\times 10^{-2}]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Solver stability and convergence metrics for Stage 1B (\texttt{pimpleFoam}, $2{,}400$ cells).}
+\label{tab:solver_1b}
+\begin{tabular}{ccccc}
+\toprule
+\textbf{Case} & \textbf{$\Delta t$ (s)} & \textbf{Max $\mathrm{Co}$} & \textbf{Pressure Residual} & \textbf{Velocity Residual} \\
+\midrule
+Newtonian         & $2.0 \times 10^{-4}$ & $< 0.20$ & $< 10^{-6}$ & $< 10^{-5}$ \\
+Herschel--Bulkley & $2.0 \times 10^{-4}$ & $< 0.20$ & $< 10^{-6}$ & $< 10^{-5}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Findings}
+In the Newtonian run, rotational momentum from the inner drillpipe diffuses smoothly across the entire annulus, generating a mild hydrodynamic lubrication pressure wedge across the converging--diverging bottom clearance. Introducing Herschel--Bulkley rheology fundamentally alters momentum transfer: high local shear rates inside the narrow $5.08\text{ mm}$ bottom gap exceed the fluid yield threshold ($\tau > \tau_y$), dropping effective viscosity to $\nu_{\text{eff}} \approx 1.1\times 10^{-4}\text{ m}^2/\text{s}$ and amplifying the hydrodynamic pressure differential by two orders of magnitude. Conversely, in the wide upper channel where shear stress drops below $\tau_y$, viscosity saturates at $\nu_0 = 1.0\times 10^{-2}\text{ m}^2/\text{s}$, forming a rigid unyielded plug core capable of suspending cuttings during static conditions.
+
+\begin{thebibliography}{9}
+\bibitem{Sorgun2010}
+M.~Sorgun, ``Modeling of Newtonian fluids and cuttings transport analysis in high inclination wellbores with pipe rotation,'' Ph.D. dissertation, Middle East Technical University (METU), 2010.
+\bibitem{Hajipour2020}
+M.~Hajipour, ``CFD simulation of turbulent flow of drill cuttings and parametric studies in a horizontal annulus,'' \emph{SN Applied Sciences}, vol.~2, 2020.
+\end{thebibliography}
+
+\end{document}

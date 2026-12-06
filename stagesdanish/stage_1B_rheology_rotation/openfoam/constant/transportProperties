@@ -1,0 +1,21 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      transportProperties;
+}
+
+// Change to Newtonian to run the Newtonian baseline on this exact mesh
+transportModel  HerschelBulkley;
+
+nu              [0 2 -1 0 0 0 0] 1e-4;
+
+HerschelBulkleyCoeffs
+{
+    nu0         [0 2 -1 0 0 0 0] 1e-2;   // Unyielded plug viscosity cap
+    nuInf       [0 2 -1 0 0 0 0] 1e-5;   // High-shear viscosity floor
+    k           [0 2 -1 0 0 0 0] 4e-4;   // K / rho
+    n           [0 0 0 0 0 0 0]  0.65;   // Shear-thinning index
+    tau0        [0 2 -2 0 0 0 0] 4e-3;   // tau_y / rho
+}
