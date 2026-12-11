@@ -6,8 +6,8 @@ FoamFile
     object      fvSchemes;
 }
 
-ddtSchemes      { default Euler; }
-gradSchemes     { default Gauss linear; }
+ddtSchemes           { default Euler; }
+gradSchemes          { default Gauss linear; }
 
 divSchemes
 {
@@ -16,6 +16,6 @@ divSchemes
     div((nuEff*dev2(T(grad(U)))))   Gauss linear;
 }
 
-laplacianSchemes     { default Gauss linear corrected; }
+laplacianSchemes     { default Gauss linear limited 0.33; }
 interpolationSchemes { default linear; }
-snGradSchemes        { default corrected; }
+snGradSchemes        { default limited 0.33; }

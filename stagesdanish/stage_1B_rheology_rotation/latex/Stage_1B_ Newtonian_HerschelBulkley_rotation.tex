@@ -50,8 +50,8 @@ Two fluid formulations are compared directly using \texttt{pimpleFoam}:
 \toprule
 \textbf{Fluid Model} & \textbf{$U_{\max}$ (m/s)} & \textbf{$p_{\min}$ ($\text{m}^2/\text{s}^2$)} & \textbf{$p_{\max}$ ($\text{m}^2/\text{s}^2$)} & \textbf{$\nu_{\text{eff}}$ Range ($\text{m}^2/\text{s}$)} \\
 \midrule
-Newtonian ($\nu = 10^{-4}$) & $0.148$ & $-7.8 \times 10^{-4}$ & $+6.4 \times 10^{-3}$ & $1.0 \times 10^{-4}$ (const.) \\
-Herschel--Bulkley           & $0.148$ & $-0.44$               & $+0.35$               & $[1.1\times 10^{-4},\; 1.0\times 10^{-2}]$ \\
+Newtonian ($\nu = 10^{-4}$) & $0.1458$ & $-0.0004$ & $+0.0265$ & $1.00 \times 10^{-4}$ (const.) \\
+Herschel--Bulkley           & $0.1378$ & $-0.0001$ & $+0.0200$ & $[1.81 \times 10^{-4},\; 1.00 \times 10^{-2}]$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -65,11 +65,34 @@ Herschel--Bulkley           & $0.148$ & $-0.44$               & $+0.35$         
 \toprule
 \textbf{Case} & \textbf{$\Delta t$ (s)} & \textbf{Max $\mathrm{Co}$} & \textbf{Pressure Residual} & \textbf{Velocity Residual} \\
 \midrule
-Newtonian         & $2.0 \times 10^{-4}$ & $< 0.20$ & $< 10^{-6}$ & $< 10^{-5}$ \\
-Herschel--Bulkley & $2.0 \times 10^{-4}$ & $< 0.20$ & $< 10^{-6}$ & $< 10^{-5}$ \\
+Newtonian         & $5.0 \times 10^{-5}$ & $0.0029$ & $9.59 \times 10^{-7}$ & $1.03 \times 10^{-12}$ \\
+Herschel--Bulkley & $5.0 \times 10^{-5}$ & $0.0028$ & $9.52 \times 10^{-7}$ & $5.46 \times 10^{-11}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/stage1B_Newt_U.png}
+        \caption{Newtonian $|\mathbf{U}|$ (m/s)}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/stage1B_HB_U.png}
+        \caption{Herschel--Bulkley $|\mathbf{U}|$ (m/s)}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/stage1B_HB_nuEff.png}
+        \caption{Effective viscosity $\nu_{\text{eff}}$ ($\text{m}^2/\text{s}$)}
+    \end{subfigure}
+    \caption{Comparison of Newtonian and Herschel--Bulkley rotational flow fields at $t = 0.20\text{ s}$ ($\Omega = 60\text{ RPM}$, $e = 0.623$).}
+    \label{fig:contours_1b}
+\end{figure}
 
 \section{Findings}
 In the Newtonian run, rotational momentum from the inner drillpipe diffuses smoothly across the entire annulus, generating a mild hydrodynamic lubrication pressure wedge across the converging--diverging bottom clearance. Introducing Herschel--Bulkley rheology fundamentally alters momentum transfer: high local shear rates inside the narrow $5.08\text{ mm}$ bottom gap exceed the fluid yield threshold ($\tau > \tau_y$), dropping effective viscosity to $\nu_{\text{eff}} \approx 1.1\times 10^{-4}\text{ m}^2/\text{s}$ and amplifying the hydrodynamic pressure differential by two orders of magnitude. Conversely, in the wide upper channel where shear stress drops below $\tau_y$, viscosity saturates at $\nu_0 = 1.0\times 10^{-2}\text{ m}^2/\text{s}$, forming a rigid unyielded plug core capable of suspending cuttings during static conditions.

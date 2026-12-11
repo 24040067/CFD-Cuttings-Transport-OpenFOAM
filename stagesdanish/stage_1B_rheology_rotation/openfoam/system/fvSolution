@@ -22,10 +22,10 @@ solvers
     }
     U
     {
-        solver          smoothSolver;
-        smoother        symGaussSeidel;
-        tolerance       1e-05;
-        relTol          0.1;
+        solver          PBiCGStab;
+        preconditioner  DILU;
+        tolerance       1e-06;
+        relTol          0.05;
     }
     UFinal
     {
@@ -36,9 +36,9 @@ solvers
 
 PIMPLE
 {
-    nOuterCorrectors            1;
+    nOuterCorrectors            3;
     nCorrectors                 2;
-    nNonOrthogonalCorrectors    1;
+    nNonOrthogonalCorrectors    2;
     pRefCell                    0;
     pRefValue                   0;
 }

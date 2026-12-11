@@ -11,10 +11,7 @@ internalField   uniform (0 0 0);
 
 boundaryField
 {
-    outerWall
-    {
-        type            noSlip;
-    }
+    outerWall    { type noSlip; }
     innerWall
     {
         type            rotatingWallVelocity;
@@ -22,8 +19,5 @@ boundaryField
         axis            (0 0 1);
         omega           6.28318;
     }
-    frontAndBack
-    {
-        type            empty;
-    }
+    frontAndBack { type empty; }
 }

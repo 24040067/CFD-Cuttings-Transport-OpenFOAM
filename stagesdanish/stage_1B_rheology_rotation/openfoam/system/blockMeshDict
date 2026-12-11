@@ -1,10 +1,3 @@
-/*--------------------------------*- C++ -*----------------------------------*\
-| =========                 |                                                 |
-| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
-|  \\    /   O peration     | Version:  v2406                                 |
-|   \\  /    A nd           | Website:  www.openfoam.com                      |
-|    \\/     M anipulation  |                                                 |
-\*---------------------------------------------------------------------------*/
 FoamFile
 {
     version     2.0;
@@ -12,11 +5,15 @@ FoamFile
     class       dictionary;
     object      blockMeshDict;
 }
-// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 scale   1;
 
-// Benchmark 2D Cross-Section: Rw = 0.036957 m, Rp = 0.023495 m, dy = -0.008387 m (e = 0.623)
+// Benchmark 2D Eccentric Annulus: Rw = 0.036957 m, Rp = 0.023495 m, dy = -0.008387 m (e = 0.623)
+// Mesh Convergence Resolutions (change tuple in all 4 blocks):
+//   Coarse : (10 15 1) ->   600 cells
+//   Medium : (10 15 1) -> 2,400 cells
+//   Fine   : (40 60 1) -> 9,600 cells
+
 vertices
 (
     // z = 0.00
@@ -44,10 +41,10 @@ vertices
 
 blocks
 (
-    hex (4 0 1 5 12 8 9 13)   (20 30 1) simpleGrading (1 1 1)
-    hex (5 1 2 6 13 9 10 14)  (20 30 1) simpleGrading (1 1 1)
-    hex (6 2 3 7 14 10 11 15) (20 30 1) simpleGrading (1 1 1)
-    hex (7 3 0 4 15 11 8 12)  (20 30 1) simpleGrading (1 1 1)
+    hex (4 0 1 5 12 8 9 13)   (10 15 1) simpleGrading (1 1 1)
+    hex (5 1 2 6 13 9 10 14)  (10 15 1) simpleGrading (1 1 1)
+    hex (6 2 3 7 14 10 11 15) (10 15 1) simpleGrading (1 1 1)
+    hex (7 3 0 4 15 11 8 12)  (10 15 1) simpleGrading (1 1 1)
 );
 
 edges
@@ -107,5 +104,3 @@ boundary
         );
     }
 );
-
-// ************************************************************************* //
