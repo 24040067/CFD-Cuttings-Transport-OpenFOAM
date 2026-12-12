@@ -22,7 +22,7 @@
 
 \section{Goal}
 \begin{itemize}
-    \item Quantify the transition from constant-viscosity Newtonian momentum diffusion to yield-stress Herschel--Bulkley localization on the shared eccentric annulus ($e = 0.623$), demonstrating effective viscosity variation across two orders of magnitude ($\nu_{\text{eff}} \in [1.1\times 10^{-4},\, 1.0\times 10^{-2}]\text{ m}^2/\text{s}$) while maintaining $\mathrm{Co}_{\max} < 0.20$.
+    \item Quantify the transition from constant-viscosity Newtonian momentum diffusion to yield-stress Herschel--Bulkley localization on the shared eccentric annulus ($e = 0.623$), demonstrating effective viscosity variation across nearly two orders of magnitude ($\nu_{\text{eff}} \in [1.81\times 10^{-4},\, 1.00\times 10^{-2}]\text{ m}^2/\text{s}$) while maintaining $\mathrm{Co}_{\max} < 0.20$.
 \end{itemize}
 
 \section{Problem configuration}
@@ -50,8 +50,8 @@ Two fluid formulations are compared directly using \texttt{pimpleFoam}:
 \toprule
 \textbf{Fluid Model} & \textbf{$U_{\max}$ (m/s)} & \textbf{$p_{\min}$ ($\text{m}^2/\text{s}^2$)} & \textbf{$p_{\max}$ ($\text{m}^2/\text{s}^2$)} & \textbf{$\nu_{\text{eff}}$ Range ($\text{m}^2/\text{s}$)} \\
 \midrule
-Newtonian ($\nu = 10^{-4}$) & $0.1458$ & $-0.0004$ & $+0.0265$ & $1.00 \times 10^{-4}$ (const.) \\
-Herschel--Bulkley           & $0.1378$ & $-0.0001$ & $+0.0200$ & $[1.81 \times 10^{-4},\; 1.00 \times 10^{-2}]$ \\
+Newtonian ($\nu = 10^{-4}\text{ m}^2/\text{s}$) & $0.1458$ & $-0.0004$ & $+0.0265$ & $1.00 \times 10^{-4}$ (const.) \\
+Herschel--Bulkley                              & $0.1378$ & $-0.0001$ & $+0.0200$ & $[1.81 \times 10^{-4},\; 1.00 \times 10^{-2}]$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -75,7 +75,7 @@ Herschel--Bulkley & $5.0 \times 10^{-5}$ & $0.0028$ & $9.52 \times 10^{-7}$ & $5
     \centering
     \begin{subfigure}[b]{0.32\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{figures/stage1B_Newt_U.png}
+        \includegraphics[width=\textwidth]{figures/stage1B_Newtonian.foam.png}
         \caption{Newtonian $|\mathbf{U}|$ (m/s)}
     \end{subfigure}
     \hfill
@@ -95,7 +95,7 @@ Herschel--Bulkley & $5.0 \times 10^{-5}$ & $0.0028$ & $9.52 \times 10^{-7}$ & $5
 \end{figure}
 
 \section{Findings}
-In the Newtonian run, rotational momentum from the inner drillpipe diffuses smoothly across the entire annulus, generating a mild hydrodynamic lubrication pressure wedge across the converging--diverging bottom clearance. Introducing Herschel--Bulkley rheology fundamentally alters momentum transfer: high local shear rates inside the narrow $5.08\text{ mm}$ bottom gap exceed the fluid yield threshold ($\tau > \tau_y$), dropping effective viscosity to $\nu_{\text{eff}} \approx 1.1\times 10^{-4}\text{ m}^2/\text{s}$ and amplifying the hydrodynamic pressure differential by two orders of magnitude. Conversely, in the wide upper channel where shear stress drops below $\tau_y$, viscosity saturates at $\nu_0 = 1.0\times 10^{-2}\text{ m}^2/\text{s}$, forming a rigid unyielded plug core capable of suspending cuttings during static conditions.
+In the Newtonian run, rotational momentum from the inner drillpipe ($U_{\max} = 0.1458\text{ m/s}$) diffuses broadly across the entire annulus, generating a hydrodynamic lubrication pressure wedge ($p \in [-0.0004,\, +0.0265]\text{ m}^2/\text{s}^2$) across the converging--diverging bottom clearance. Introducing Herschel--Bulkley rheology localizes momentum transfer: high local shear rates adjacent to the rotating pipe and inside the narrow $5.08\text{ mm}$ bottom gap exceed the yield threshold ($\tau > \tau_y$), thinning the effective viscosity down to $\nu_{\text{eff}} = 1.81\times 10^{-4}\text{ m}^2/\text{s}$ while maintaining a localized pressure wedge ($p \in [-0.0001,\, +0.0200]\text{ m}^2/\text{s}^2$). Conversely, in the wide upper channel where shear stress drops below $\tau_y$, viscosity saturates at $\nu_0 = 1.00\times 10^{-2}\text{ m}^2/\text{s}$, forming a rigid unyielded plug core capable of suspending cuttings under low-shear conditions.
 
 \begin{thebibliography}{9}
 \bibitem{Sorgun2010}
