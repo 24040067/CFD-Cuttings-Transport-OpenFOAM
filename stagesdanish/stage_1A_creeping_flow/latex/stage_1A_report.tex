@@ -38,7 +38,7 @@ The computational domain consists of a two-dimensional cross-sectional slice of 
 \begin{table}[htbp]
 \centering
 \footnotesize
-\caption{Mesh convergence study for Stage 1A creeping flow at $t = 0.10\text{ s}$ ($\nu = 0.01\text{ m}^2/\text{s}$). Percentage changes are computed relative to the next finer mesh.}
+\caption{Mesh convergence study for Stage 1A creeping flow at $t = 0.10\text{ s}$ ($\nu = 0.01\text{ m}^2/\text{s}$). Total cells $= 4 \times N_r \times N_\theta \times 1$ across four structured O-grid blocks; percentage changes are computed relative to the next finer mesh.}
 \label{tab:mesh_conv_1a}
 \begin{tabular}{lccccc}
 \toprule
@@ -46,7 +46,7 @@ The computational domain consists of a two-dimensional cross-sectional slice of 
 \midrule
 $10 \times 15$ (Coarse) & 600   & 0.1464 & 0.47 & 2.6209 & 1.91 \\
 $20 \times 30$ (Medium) & 2,400 & 0.1471 & 0.47 & 2.6718 & 1.57 \\
-$40 \times 60$ (Fine)   & 9,600 & 0.1464 &    & 2.6306 &    \\
+$40 \times 60$ (Fine)   & 9,600 & 0.1464 & ---  & 2.6306 & ---  \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -67,23 +67,25 @@ $5.0 \times 10^{-6}$ & $5.93 \times 10^{-4}$ & $2.47 \times 10^{-13}$ & $8.61 \t
 
 \begin{figure}[htbp]
     \centering
-    \begin{subfigure}[b]{0.65\textwidth}
+    \begin{subfigure}[b]{0.48\textwidth}
         \centering
         \includegraphics[width=\textwidth]{figures/stage1A_U.png}
-        \caption{Velocity magnitude $|\mathbf{U}|$ (m/s)}
+        \caption{Velocity magnitude $|\mathbf{U}|$ (m/s) with rotational velocity vectors}
     \end{subfigure}
     \hfill
-    \begin{subfigure}[b]{0.65\textwidth}
+    \begin{subfigure}[b]{0.48\textwidth}
         \centering
         \includegraphics[width=\textwidth]{figures/stage1A_p.png}
         \caption{Kinematic pressure $p$ ($\text{m}^2/\text{s}^2$)}
     \end{subfigure}
-    \caption{Resolved creeping flow velocity and kinematic pressure contours at $t = 0.10\text{ s}$ for Stage 1A.}
+    \caption{Resolved creeping flow velocity and kinematic pressure contours at $t = 0.10\text{ s}$ for Stage 1A (Medium mesh, $2{,}400$ cells).}
     \label{fig:contours_1a}
 \end{figure}
 
 \section{Findings}
-The Stage 1A mesh convergence test confirms smooth numerical convergence of the viscous creeping flow field across the narrow $5.08\text{ mm}$ eccentric clearance. Because high creeping-flow viscosity ($\nu = 0.01\text{ m}^2/\text{s}$) imposes a strict viscous diffusion limit, setting $\Delta t = 5.0 \times 10^{-6}\text{ s}$ maintained the maximum Courant number at $\mathrm{Co}_{\max} = 5.93 \times 10^{-4} \ll 0.20$ and prevented pressure--velocity decoupling in the curved O-grid cells. Pure viscous diffusion dominates momentum transfer from the rotating inner wall ($U_{\max} = 0.1476\text{ m/s}$, matching $\Omega R_p = 0.1476\text{ m/s}$) to the stationary outer casing, establishing a verified baseline prior to lowering viscosity into the inertial Newtonian regime and introducing non-Newtonian Herschel--Bulkley rheology in Stage 1B.
+The Stage 1A mesh convergence test confirms smooth numerical convergence of the viscous creeping flow field across the narrow $5.08\text{ mm}$ eccentric clearance. Because high creeping-flow viscosity ($\nu = 0.01\text{ m}^2/\text{s}$) imposes a strict viscous diffusion limit, setting $\Delta t = 5.0 \times 10^{-6}\text{ s}$ maintained the maximum Courant number at $\mathrm{Co}_{\max} = 5.93 \times 10^{-4} \ll 0.20$ and prevented pressure--velocity decoupling in the curved O-grid cells.
+
+As shown in Figure~\ref{fig:contours_1a}, pure viscous diffusion dominates momentum transfer from the rotating inner wall ($\Omega R_p = 0.1476\text{ m/s}$, with a Medium-grid cell-center peak of $0.1471\text{ m/s}$ reported in Table~\ref{tab:mesh_conv_1a}) to the stationary outer casing. The cell-centered velocity vectors confirm uniform counter-clockwise rotation around the eccentric drillpipe, while the kinematic pressure field exhibits the expected symmetric Stokes lubrication wedge—rising to $+2.67\text{ m}^2/\text{s}^2$ on the converging lower-left side of the narrow $5.08\text{ mm}$ gap and dropping to $-4.4 \times 10^{-3}\text{ m}^2/\text{s}^2$ on the diverging lower-right side. This establishes a verified baseline prior to lowering viscosity into the inertial Newtonian regime and introducing non-Newtonian Herschel--Bulkley rheology in Stage 1B.
 
 \begin{thebibliography}{9}
 \bibitem{Osgouei2010}

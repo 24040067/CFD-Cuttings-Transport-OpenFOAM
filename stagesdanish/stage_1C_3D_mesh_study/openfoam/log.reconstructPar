@@ -8,12 +8,12 @@
 Build  : _1653fa08-20260127 OPENFOAM=2406 patch=260127 version=2406
 Arch   : "LSB;label=32;scalar=64"
 Exec   : reconstructPar -latestTime
-Date   : Dec 13 2026
-Time   : 16:35:22
+Date   : Dec 23 2026
+Time   : 23:03:08
 Host   : DanishDurranyZ
-PID    : 7229
+PID    : 134132
 I/O    : uncollated
-Case   : /home/donzoely/OpenFOAM/donzoely-v2406/run/stage1C_Medium
+Case   : /home/donzoely/OpenFOAM/donzoely-v2406/run/stage1C_Medium_kEps
 nProcs : 1
 trapFpe: Floating point exception trapping enabled (FOAM_SIGFPE).
 fileModificationChecking : Monitoring run-time modified files using timeStampMaster (fileModificationSkew 5, maxFileModificationPolls 20)
@@ -27,12 +27,15 @@ Create time
 Reconstructing fields
 region=region0
 
-Time = 314
+Time = 260
 
 Reconstructing FV fields
 
     Reconstructing volScalarFields
 
+        epsilon
+        k
+        nut
         p
 
     Reconstructing volVectorFields

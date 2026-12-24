@@ -17,16 +17,16 @@
 
 \section{Objective}
 \begin{itemize}
-    \item Extrude the verified 2D eccentric annular cross-section ($e = 0.623$) into a three-dimensional structured hexahedral domain ($L = 0.9080\text{ m}$) and identify the optimum grid density that minimizes spatial discretization error prior to multiphase cuttings transport simulations.
+    \item Extrude the verified 2D eccentric annular cross-section ($e = 0.623$) into a three-dimensional structured hexahedral domain ($L = 0.9080\text{ m}$) and identify the optimum grid density that minimizes spatial discretization error while satisfying wall-function $y^+$ requirements prior to multiphase cuttings transport simulations.
 \end{itemize}
 
 \section{Goal}
 \begin{itemize}
-    \item Confirm zero topological errors, maximum mesh non-orthogonality well below $70^\circ$, and less than $3\%$ variation in predicted single-phase frictional pressure gradient ($\Delta P / L$) between the Medium and Fine mesh levels.
+    \item Confirm zero topological errors, maximum mesh non-orthogonality well below $70^\circ$, log-law wall-function compliance (average $y^+ \ge 30$), and less than $3\%$ variation in predicted single-phase turbulent frictional pressure gradient ($\Delta P / L$) between the Medium and Fine mesh levels.
 \end{itemize}
 
 \section{Problem configuration}
-The 3D computational domain reproduces the horizontal eccentric test section of the \cite{Osgouei2010} benchmark ($D_w = 0.073914\text{ m}$, $D_p = 0.046990\text{ m}$, $\delta = 0.008387\text{ m}$, $e = 0.623$, axial length $L = 0.9080\text{ m} \approx 33.7 D_h$), as shown in Figure~\ref{fig:geom_1c}. Steady-state turbulent water flow ($\rho = 998.5\text{ kg/m}^3$, $\nu = 1.004 \times 10^{-6}\text{ m}^2/\text{s}$, $\mathrm{Re} \approx 40{,}225$) is solved using \texttt{simpleFoam} with the standard $k\text{--}\varepsilon$ turbulence model at an inlet axial velocity of $U_{\text{in}} = 1.5\text{ m/s}$ and pipe rotation $\Omega = 60\text{ RPM}$.
+The 3D computational domain reproduces the horizontal eccentric test section of the \cite{Osgouei2010} benchmark ($D_w = 0.073914\text{ m}$, $D_p = 0.046990\text{ m}$, $D_h = 0.026924\text{ m}$, $\delta = 0.008387\text{ m}$, $e = 0.623$, minimum lower clearance $5.08\text{ mm}$, and axial length $L = 0.9080\text{ m} \approx 33.7\,D_h$), as shown in Figure~\ref{fig:geom_1c}. Steady-state turbulent water flow ($\rho = 998.5\text{ kg/m}^3$, $\nu = 1.004 \times 10^{-6}\text{ m}^2/\text{s}$, $\mathrm{Re} \approx 40{,}225$) is solved using \texttt{simpleFoam} with the standard $k\text{--}\varepsilon$ RANS turbulence model (\texttt{nutkWallFunction} on both walls) at a uniform inlet axial velocity of $U_{\text{in}} = 1.5\text{ m/s}$, zero fixed outlet gauge pressure, stationary outer casing (\texttt{noSlip}), and inner drillpipe rotation $\Omega = 60\text{ RPM}$ ($\Omega R_p \approx 0.148\text{ m/s}$).
 
 \begin{figure}[htbp]
     \centering
@@ -35,13 +35,13 @@ The 3D computational domain reproduces the horizontal eccentric test section of 
     \label{fig:geom_1c}
 \end{figure}
 
-Three progressively refined 4-block O-grid meshes are generated via \texttt{blockMesh} and audited using \texttt{checkMesh} (Table~\ref{tab:mesh_quality_1c}). Pressure drop results across grid levels are summarized in Table~\ref{tab:grid_indep_1c}.
+Three progressively refined 4-block O-grid meshes are generated via \texttt{blockMesh} and audited using \texttt{checkMesh} (Table~\ref{tab:mesh_quality_1c}). Turbulent pressure drop and wall-resolution ($y^+$) results across grid levels are summarized in Table~\ref{tab:grid_indep_1c}.
 
 \begin{table}[htbp]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{Mesh quality metrics reported by \texttt{checkMesh} across the three 3D structured grid levels.}
+\caption{Mesh quality metrics reported by \texttt{checkMesh} across the three 3D structured grid levels ($\text{Total Cells} = 4 \times N_r \times N_\theta \times N_z$).}
 \label{tab:mesh_quality_1c}
 \begin{tabular}{lccccc}
 \toprule
@@ -56,44 +56,64 @@ Fine   & $20 \times 26 \times 220$ & 457,600 & 38.55 & 0.297 & \texttt{Mesh OK} 
 
 \begin{table}[htbp]
 \centering
-\small
-\caption{3D single-phase grid independence study at $U_{\text{in}} = 1.5\text{ m/s}$, $\Omega = 60\text{ RPM}$. Percentage change $\delta_{\Delta P}$ is computed relative to the next finer mesh.}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{3D single-phase turbulent grid independence study (\texttt{simpleFoam}, standard $k\text{--}\varepsilon$, $U_{\text{in}} = 1.5\text{ m/s}$, $\Omega = 60\text{ RPM}$). Percentage change $\delta_{\Delta P}$ is computed relative to the next finer mesh.}
 \label{tab:grid_indep_1c}
-\begin{tabular}{lcccc}
+\begin{tabular}{lccccc}
 \toprule
-\textbf{Grid Level} & \textbf{Total Cells} & \textbf{Inlet $\bar{p}$ ($\text{m}^2/\text{s}^2$)} & \textbf{$\Delta P / L$ (Pa/m)} & \textbf{$\delta_{\Delta P}$ (\%)} \\
+\textbf{Grid Level} & \textbf{Total Cells} & \textbf{Inlet $\bar{p}$ ($\text{m}^2/\text{s}^2$)} & \textbf{$\Delta P / L$ (Pa/m)} & \textbf{$\delta_{\Delta P}$ (\%)} & \textbf{Avg.\ $y^+$ (In / Out)} \\
 \midrule
-Coarse & 92,160  & 0.3749 & 412.3 & 7.77 \\
-Medium & 230,400 & 0.4065 & 447.0 & 2.51 \\
-Fine   & 457,600 & 0.4170 & 458.5 &      \\
+Coarse & 92,160  & 0.8744 & 961.6  & 1.61 & 42.59 / 41.70 \\
+Medium & 230,400 & 0.8887 & 977.3  & 2.48 & 32.23 / 31.65 \\
+Fine   & 457,600 & 0.9113 & 1002.1 & ---  & 26.00 / 25.58 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-
 \begin{figure}[htbp]
-     \centering
-     \begin{subfigure}[b]{0.48\textwidth}
-         \includegraphics[width=\textwidth]{figures/stage1C_mesh_cross.png}
-         \caption{Cross-sectional O-grid mesh at $z = 0.75\text{ m}$}
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/stage1C_mesh_cross.png}
+        \caption{Cross-sectional O-grid mesh at $z = 0.75\text{ m}$}
     \end{subfigure}
-     \hfill
-     \begin{subfigure}[b]{0.48\textwidth}
-         \includegraphics[width=\textwidth]{figures/stage1C_Uz_3D.png}
-         \caption{Axial velocity $U_z$ along eccentric annulus}
-     \end{subfigure}
-     \caption{3D structured hexahedral mesh topology and converged axial velocity distribution on the selected Medium grid ($230{,}400$ cells).}
-     \label{fig:results_1c}
- \end{figure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/stage1C_Uz_3D.png}
+        \caption{Velocity magnitude $|\mathbf{U}|$ with rotational swirl vectors ($z = 0.75\text{ m}$)}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/stage1C_p_3D.png}
+        \caption{Axial kinematic pressure distribution $p$ ($\text{m}^2/\text{s}^2$) along $L = 0.9080\text{ m}$}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/stage1C_combined_3D.png}
+        \caption{Intersecting 3D view of axial vectors, swirl vectors, and pressure decay}
+    \end{subfigure}
+    \caption{Converged 3D turbulent flow verification ($k\text{--}\varepsilon$, iteration 260, $|\mathbf{U}|_{\max} = 1.89\text{ m/s}$, $\bar{p}_{\text{in}} = 0.8887\text{ m}^2/\text{s}^2$) on the selected Medium O-grid ($230{,}400$ cells).}
+    \label{fig:results_1c}
+\end{figure}
 
 \section{Findings}
-All three structured O-grid meshes pass \texttt{checkMesh} with zero topological errors, low maximum skewness ($\le 0.305$), and maximum non-orthogonality of $38.55^\circ\text{--}38.57^\circ$ (well below the $70^\circ$ finite-volume limit) across the curved inner and outer cylindrical boundaries. Refining the grid reduces the relative pressure-gradient discrepancy $\delta_{\Delta P}$ from $7.77\%$ (Coarse to Medium) to $2.51\%$ (Medium at $447.0\text{ Pa/m}$ vs.\ Fine at $458.5\text{ Pa/m}$), satisfying the $< 3\%$ engineering convergence criterion while keeping cell count tractable for transient multiphase solvers. Accordingly, the Medium 3D hexahedral mesh ($230{,}400$ cells) is adopted as the validated computational grid for the FYP 2 Eulerian--Eulerian multiphase benchmark (\texttt{twoPhaseEulerFoam}).
+All three structured O-grid meshes pass \texttt{checkMesh} with zero topological errors, low maximum skewness ($\le 0.305$), and maximum non-orthogonality of $38.55^\circ\text{--}38.57^\circ$ (well below the $70^\circ$ finite-volume limit) across the curved inner and outer cylindrical boundaries. Solving steady-state turbulent water flow ($\mathrm{Re} \approx 40{,}225$) using \texttt{simpleFoam} with the standard $k\text{--}\varepsilon$ model converges smoothly below $10^{-5}$ residuals across all three grids ($178\text{--}327$ iterations). The length-averaged frictional pressure gradient changes by $1.61\%$ from Coarse ($961.6\text{ Pa/m}$) to Medium ($977.3\text{ Pa/m}$) and by $2.48\%$ from Medium to Fine ($1002.1\text{ Pa/m}$), satisfying the $< 3\%$ engineering convergence criterion.
+
+Wall-resolution auditing confirms why the Medium grid is preferable under standard wall functions ($30 \le y^+ \le 300$): average $y^+$ stays within the log-law layer on the Medium mesh ($32.23$ inner wall, $31.65$ outer wall), whereas uniform radial refinement on the Fine mesh pushes average $y^+$ below $30$ into the buffer layer ($26.00$ inner, $25.58$ outer), producing the modest non-monotonic shift in $\delta_{\Delta P}$. As visualized in Figure~\ref{fig:results_1c}, peak velocity on the Medium grid reaches $|\mathbf{U}|_{\max} = 1.8923\text{ m/s}$ in the wide upper annulus while flow pinches down sharply across the narrow $5.08\text{ mm}$ bottom clearance, accompanied by a continuous counter-clockwise rotational swirl around the spinning inner pipe and a smooth axial kinematic pressure decay from $p \approx 0.97\text{ m}^2/\text{s}^2$ near the inlet to zero at the outlet. Separating the developing entrance region ($0.05\text{--}0.25\text{ m}$, $1083.3\text{ Pa/m}$) from the downstream region ($0.55\text{--}0.86\text{ m}$, $911.2\text{ Pa/m}$, tapering toward $\approx 905\text{ Pa/m}$ near the outlet) aligns reasonably with the non-rotating smooth eccentric turbulent annular correlation ($\approx 810\text{ Pa/m}$ \cite{Haciislamoglu1990}, $+12.4\%$, consistent with $60\text{ RPM}$ rotation and residual entrance development) while remaining below concentric $60\text{ RPM}$ single-phase water benchmarks \cite{Sorgun2010} and solid-laden two-phase pressure losses \cite{Osgouei2010,Shehab2015}. Accordingly, the Medium 3D hexahedral mesh ($230{,}400$ cells) is adopted as the validated computational grid for the FYP 2 Eulerian--Eulerian multiphase benchmark (\texttt{twoPhaseEulerFoam}).
 
 \begin{thebibliography}{9}
 \bibitem{Osgouei2010}
 R.~E. Osgouei, ``Determination of cuttings transport properties of gasified drilling fluids,'' Ph.D. dissertation, Middle East Technical University (METU), 2010.
+\bibitem{Sorgun2010}
+M.~Sorgun, ``Modeling of Newtonian fluids and cuttings transport analysis in high inclination wellbores with pipe rotation,'' Ph.D. dissertation, Middle East Technical University (METU), 2010.
 \bibitem{Shehab2015}
 M.~Shehab, ``Cuttings transportation in horizontal wellbores using CFD ANSYS CFX,'' Master's thesis, Universiti Teknologi PETRONAS, 2015.
+\bibitem{Haciislamoglu1990}
+M.~Haciislamoglu and J.~Langlinais, ``Non-Newtonian flow in eccentric annuli,'' \textit{Journal of Energy Resources Technology}, vol.~112, no.~3, pp.~163--169, 1990.
 \end{thebibliography}
 
 \end{document}

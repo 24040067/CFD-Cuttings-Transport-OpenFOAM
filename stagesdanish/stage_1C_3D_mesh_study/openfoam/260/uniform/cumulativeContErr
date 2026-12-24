@@ -10,21 +10,15 @@ FoamFile
     version     2.0;
     format      ascii;
     arch        "LSB;label=32;scalar=64";
-    class       dictionary;
-    location    "314/uniform";
-    object      time;
+    class       uniformDimensionedScalarField;
+    location    "260/uniform";
+    object      cumulativeContErr;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-value           314;
+dimensions      [0 0 0 0 0 0 0];
+value           -0.00493917;
 
-name            "314";
-
-index           314;
-
-deltaT          1;
-
-deltaT0         1;
 
 
 // ************************************************************************* //

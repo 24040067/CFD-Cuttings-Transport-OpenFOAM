@@ -1,0 +1,147 @@
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta}
+
+\tikzset{
+    wall/.style={line width=1.2pt, draw=black},
+    flow/.style={-{Stealth[length=2.8mm]}, line width=1pt, draw=blue!70!black},
+    guide/.style={thin, draw=gray!70},
+    dimension/.style={{Stealth[length=2mm]}-{Stealth[length=2mm]}, thin, draw=black}
+}
+
+\begin{document}
+\begin{tikzpicture}[font=\small]
+
+    % =========================================================
+    % (a) Longitudinal section of the eccentric horizontal annulus
+    % Drawing dimensions are schematic, not physical values.
+    % =========================================================
+    \begin{scope}
+        \def\Len{7.0}
+        \def\Ro{1.35}
+        \def\Ri{0.60}
+        \def\dy{-0.47}              % Downward eccentric offset (e = 0.623)
+        \def\yTopInner{0.13}        % \dy + \Ri
+        \def\yBotInner{-1.07}       % \dy - \Ri
+
+        \node[font=\bfseries] at (3.5,2.25)
+            {(a) Longitudinal section};
+
+        % Fluid regions (wide upper channel & narrow bottom clearance)
+        \fill[blue!12] (0,\yTopInner) rectangle (\Len,\Ro);
+        \fill[blue!12] (0,-\Ro) rectangle (\Len,\yBotInner);
+
+        % Inner drillpipe: excluded from the fluid domain
+        \fill[gray!20] (0,\yBotInner) rectangle (\Len,\yTopInner);
+
+        % Outer casing and inner drillpipe walls
+        \draw[wall] (0,\Ro) -- (\Len,\Ro);
+        \draw[wall] (0,-\Ro) -- (\Len,-\Ro);
+        \draw[wall] (0,\yTopInner) -- (\Len,\yTopInner);
+        \draw[wall] (0,\yBotInner) -- (\Len,\yBotInner);
+
+        % Inlet and outlet patches (fluid portions only)
+        \draw[very thick,blue!70!black]
+            (0,\yTopInner) -- (0,\Ro)
+            (0,-\Ro) -- (0,\yBotInner);
+        \draw[very thick,orange!80!black]
+            (\Len,\yTopInner) -- (\Len,\Ro)
+            (\Len,-\Ro) -- (\Len,\yBotInner);
+
+        % Wellbore centerline (y = 0) & Pipe centerline (y = dy)
+        \draw[dash dot,gray] (-0.35,0) -- (7.45,0);
+        \draw[dashed,gray!80] (-0.25,\dy) -- (7.35,\dy);
+
+        \node[align=center,fill=gray!20,inner sep=2pt,font=\footnotesize]
+            at (3.5,\dy)
+            {Drill pipe (eccentric)\\excluded from fluid domain};
+
+        % Axial flow direction arrows (stronger in wide upper gap)
+        \draw[flow] (2.1,0.74) -- (4.9,0.74);
+        \draw[flow,line width=0.7pt] (2.6,-1.21) -- (4.4,-1.21);
+
+        % Boundary labels
+        \node[left,align=center,text=blue!70!black]
+            at (-0.15,0.74) {Inlet\\$z=0$};
+        \node[right,align=center,text=orange!80!black]
+            at (7.15,0.74) {Outlet\\$z=L$};
+
+        \node[above] at (3.5,\Ro)
+            {Outer casing wall: $r=R_w$ (no-slip)};
+
+        \node[below] at (3.5,-1.40)
+            {Narrow lower clearance ($e = 0.623$)};
+
+        % Length dimension
+        \draw[guide] (0,-1.45) -- (0,-2.35);
+        \draw[guide] (\Len,-1.45) -- (\Len,-2.35);
+        \draw[dimension] (0,-2.20) -- (\Len,-2.20)
+            node[midway,fill=white,inner sep=2pt] {$L$};
+
+        % Coordinate directions (placed clear of Inlet label)
+        \draw[-{Stealth[length=2mm]}] (-1.10,-1.35) -- (-1.10,-0.60)
+            node[above] {$y$};
+        \draw[-{Stealth[length=2mm]}] (-1.10,-1.35) -- (-0.35,-1.35)
+            node[right] {$z$};
+    \end{scope}
+
+    % =========================================================
+    % (b) Cross-section normal to the z-axis
+    % =========================================================
+    \begin{scope}[shift={(11.3,0)}]
+        \def\Ro{1.35}
+        \def\Ri{0.60}
+        \def\dy{-0.47}
+
+        \node[font=\bfseries] at (0,2.25)
+            {(b) Eccentric annular cross-section};
+
+        % Fluid annulus (light blue) and eccentric inner drillpipe (light gray)
+        \filldraw[fill=blue!12,wall] (0,0) circle (\Ro);
+        \filldraw[fill=gray!20,wall] (0,\dy) circle (\Ri);
+
+        % Cartesian axes
+        \draw[-{Stealth[length=2mm]},gray!85] (-1.65,0) -- (1.75,0) node[right,black] {$x$};
+        \draw[-{Stealth[length=2mm]},gray!85] (0,-1.65) -- (0,1.75) node[above,black] {$y$};
+
+        % Centers of outer casing and inner drillpipe
+        \fill[black] (0,0) circle (1.3pt);
+        \fill[black] (0,\dy) circle (1.3pt);
+
+        % Radius dimensions
+        \draw[dimension] (0,0) -- (38:\Ro)
+            node[pos=0.65,above left,inner sep=1pt] {$R_w$};
+        \draw[dimension] (0,\dy) -- ++(-35:\Ri)
+            node[pos=0.60,below right,inner sep=1pt] {$R_p$};
+
+        % Eccentricity offset delta
+        \draw[guide,densely dashed] (0,\dy) -- (-0.38,\dy);
+        \draw[dimension,draw=red!75!black] (-0.32,0) -- (-0.32,\dy)
+            node[midway,left,inner sep=2pt,text=red!75!black] {$\delta$};
+
+        % Pipe rotation arrow (counter-clockwise in upper-left fluid region)
+        \draw[-{Stealth[length=2.2mm]},thick,draw=red!75!black]
+            (0,\dy) ++(102:0.80) arc (102:142:0.80)
+            node[midway,above left,inner sep=1pt,text=red!75!black] {$\Omega$};
+
+        % Gravity vector
+        \draw[-{Stealth[length=2.5mm]},very thick] (2.25,0.75) -- (2.25,-0.50)
+            node[midway,right] {$\mathbf{g}=-g\mathbf{e}_y$};
+
+        % Fluid label with leader
+        \node[below,align=center] (fluidlabel) at (0,-1.85)
+            {Fluid annulus\\eccentricity $e=\delta/(R_w-R_p)=0.623$};
+        \draw[guide] (fluidlabel.north west) -- (-0.85,-0.85);
+
+        % Bottom note under panel (b)
+        \node[align=center,font=\footnotesize] at (0,-2.95)
+            {Inner drillpipe rotation: $\Omega$ (counter-clockwise)};
+    \end{scope}
+
+    % Figure-wide caption note
+    \node[align=center,font=\footnotesize] at (5.8,-3.75)
+        {Shared eccentric wellbore geometry ($R_w = 0.03696\text{ m}$, $R_p = 0.02350\text{ m}$, $e = 0.623$).\\
+        Stages 1A--1B solve a 2D cross-section (1 cell in $z$); Stage 1C \& Stage 2 extrude axially to $L = 0.9080\text{ m}$.};
+
+\end{tikzpicture}
+\end{document}

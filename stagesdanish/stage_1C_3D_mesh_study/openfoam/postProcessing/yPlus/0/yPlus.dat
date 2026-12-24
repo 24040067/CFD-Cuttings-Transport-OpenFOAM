@@ -1,0 +1,4 @@
+# y+ ()       
+# Time        	patch         	min           	max           	average       
+260           	innerWall	9.658779e+00	5.641820e+01	3.223261e+01
+260           	outerWall	9.208403e+00	5.433759e+01	3.164676e+01

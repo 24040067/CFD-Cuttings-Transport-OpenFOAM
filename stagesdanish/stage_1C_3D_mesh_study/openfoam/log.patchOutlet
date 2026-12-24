@@ -8,12 +8,12 @@
 Build  : _1653fa08-20260127 OPENFOAM=2406 patch=260127 version=2406
 Arch   : "LSB;label=32;scalar=64"
 Exec   : postProcess -func patchAverage(name=outlet,p) -latestTime
-Date   : Dec 13 2026
-Time   : 16:35:26
+Date   : Dec 23 2026
+Time   : 23:03:14
 Host   : DanishDurranyZ
-PID    : 7234
+PID    : 134137
 I/O    : uncollated
-Case   : /home/donzoely/OpenFOAM/donzoely-v2406/run/stage1C_Medium
+Case   : /home/donzoely/OpenFOAM/donzoely-v2406/run/stage1C_Medium_kEps
 nProcs : 1
 trapFpe: Floating point exception trapping enabled (FOAM_SIGFPE).
 fileModificationChecking : Monitoring run-time modified files using timeStampMaster (fileModificationSkew 5, maxFileModificationPolls 20)
@@ -22,13 +22,13 @@ allowSystemOperations : Allowing user-supplied system call operations
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 Create time
 
-Create mesh for time = 314
+Create mesh for time = 260
 
 surfaceFieldValue patchAverage(name=outlet,p):
     operation     = areaAverage
 
 
-Time = 314
+Time = 260
 
 Reading fields:
     volScalarField: p

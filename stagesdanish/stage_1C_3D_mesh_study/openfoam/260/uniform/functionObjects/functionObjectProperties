@@ -11,7 +11,7 @@ FoamFile
     format      ascii;
     arch        "LSB;label=32;scalar=64";
     class       dictionary;
-    location    "314/uniform/functionObjects";
+    location    "260/uniform/functionObjects";
     object      functionObjectProperties;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -22,7 +22,7 @@ cdf7e925f5746741c316f5fbcf39ad0dfca90775
     {
         scalar
         {
-            areaAverage(inlet,p) 0.4065068771938925;
+            areaAverage(inlet,p) 0.8886995255972993;
         }
     }
     outletPressure

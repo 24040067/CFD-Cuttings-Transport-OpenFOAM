@@ -1,4 +1,160 @@
-\chapter{Result and Discussion}
+% !TEX root = ./thesis.tex
+\chapter{Preliminary Results and Discussion}
+\label{chap:results}
 
-This is the result and discussion chapter.
+This chapter presents and analyzes the Stage 1 single-phase verification results obtained in \textbf{OpenFOAM v2406} across the progressive verification sequence outlined in Chapter~\ref{chap:methodology}. The findings confirm numerical stability under viscous creeping flow (Stage 1A), quantify the transition from Newtonian momentum diffusion to non-Newtonian Herschel--Bulkley shear-thinning and unyielded plug formation (Stage 1B), and establish a grid-independent three-dimensional structured hexahedral mesh for turbulent eccentric annular flow (Stage 1C). Finally, the engineering implications of these findings are linked to the expected multiphase outcomes in Stage 2 (FYP 2).
 
+% =========================================================================
+\section{Stage 1A: Viscous Creeping Flow Verification (\texttt{icoFoam})}
+\label{sec:res_stage1a}
+
+Stage 1A verified that OpenFOAM's transient incompressible FVM solver (\texttt{icoFoam}) resolves viscous-dominated rotational flow ($\mathrm{Re}_{\text{gap}} \approx 0.075 \ll 1$, $\nu = 0.01\text{ m}^2/\text{s}$) inside the benchmark eccentric horizontal annulus ($e = 0.623$, minimum lower clearance $5.08\text{ mm}$) without Courant-number instability or pressure--velocity decoupling. Three progressively refined 2D O-grid meshes---Coarse ($600$ cells), Medium ($2,400$ cells), and Fine ($9,600$ cells)---were evaluated at $t = 0.10\text{ s}$ under counter-clockwise inner drillpipe rotation ($\Omega = 60\text{ RPM} = 6.28318\text{ rad/s}$).
+
+Table~\ref{tab:res_1a_mesh} summarizes the mesh convergence metrics across all three grid densities. Peak tangential velocity exhibits rapid grid convergence, varying by only $0.47\%$ between the Medium ($0.1471\text{ m/s}$) and Fine ($0.1464\text{ m/s}$) grids and closely matching the theoretical inner-wall tangential speed ($\Omega R_p = 0.1476\text{ m/s}$). Maximum kinematic pressure likewise converges smoothly from $1.91\%$ (Coarse to Medium) down to $1.57\%$ (Medium to Fine). Because the high creeping-flow viscosity imposes a strict viscous diffusion time-step constraint, enforcing $\Delta t = 5.0 \times 10^{-6}\text{ s}$ on the Medium mesh held the maximum Courant number at $\mathrm{Co}_{\max} = 5.93 \times 10^{-4} \ll 0.20$, driving mass continuity errors down to $2.47 \times 10^{-13}$ and pressure residuals to $8.61 \times 10^{-7}$.
+
+\begin{table}[!htbp]
+\centering
+\singlespacing
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\caption{Stage 1A 2D O-Grid Mesh Convergence Summary for Viscous Creeping Flow at $t = 0.10\text{ s}$ ($\nu = 0.01\text{ m}^2/\text{s}$, $\Omega = 60\text{ RPM}$)}
+\label{tab:res_1a_mesh}
+\begin{tabularx}{\textwidth}{lccccc}
+\toprule
+\textbf{Mesh ($N_r \times N_\theta$ per block)} & \textbf{Total Cells} & \textbf{$U_{\max}$ (m/s)} & \textbf{$\delta_U$ (\%)} & \textbf{$p_{\max}$ ($\text{m}^2/\text{s}^2$)} & \textbf{$\delta_p$ (\%)} \\
+\midrule
+$10 \times 15$ (Coarse) & $600$ & $0.1464$ & $0.47$ & $2.6209$ & $1.91$ \\
+\textbf{$20 \times 30$ (Medium --- Selected)} & $\mathbf{2,400}$ & $\mathbf{0.1471}$ & $\mathbf{0.47}$ & $\mathbf{2.6718}$ & $\mathbf{1.57}$ \\
+$40 \times 60$ (Fine --- Reference) & $9,600$ & $0.1464$ & --- & $2.6306$ & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Figure~\ref{fig:res_stage1a} illustrates the converged velocity magnitude $|\mathbf{U}|$ and kinematic pressure $p$ fields on the verified $2,400$-cell Medium O-grid. In this low-Reynolds creeping limit, convective inertia is negligible and momentum transfers purely via viscous diffusion from the rotating inner wall to the stationary outer casing (Figure~\ref{fig:res_1a_u}). Simultaneously, the eccentric geometry induces a symmetric hydrodynamic lubrication pressure dipole across the converging--diverging $5.08\text{ mm}$ bottom gap (Figure~\ref{fig:res_1a_p}), confirming that the curved O-grid topology preserves smooth gradients inside the tightest annular region.
+
+\begin{figure}[!htbp]
+    \centering
+    \begin{subfigure}[b]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/stage1A_U.png}
+        \caption{Velocity magnitude $|\mathbf{U}|$ ($\text{m/s}$).}
+        \label{fig:res_1a_u}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/stage1A_p.png}
+        \caption{Kinematic pressure $p$ ($\text{m}^2/\text{s}^2$).}
+        \label{fig:res_1a_p}
+    \end{subfigure}
+    \caption{Stage 1A resolved viscous creeping-flow contours on the verified $2,400$-cell eccentric O-grid at $t = 0.10\text{ s}$ ($\nu = 0.01\text{ m}^2/\text{s}$, $\Omega = 60\text{ RPM}$, $e = 0.623$).}
+    \label{fig:res_stage1a}
+\end{figure}
+
+\FloatBarrier
+% =========================================================================
+\section{Stage 1B: Newtonian vs.\ Herschel--Bulkley Rotational Flow (\texttt{pimpleFoam})}
+\label{sec:res_stage1b}
+
+Building on the verified $2,400$-cell eccentric O-grid from Stage 1A, Stage 1B evaluated transient inertial rotational flow using \texttt{pimpleFoam} ($\Delta t = 5.0 \times 10^{-5}\text{ s}$, $t = 0.20\text{ s}$, $\Omega = 60\text{ RPM}$). A constant-viscosity Newtonian baseline ($\nu = 1.0 \times 10^{-4}\text{ m}^2/\text{s}$) was directly compared against a non-Newtonian Herschel--Bulkley drilling mud ($\tau_0 = 4.0 \times 10^{-3}\text{ m}^2/\text{s}^2$, $k = 4.0 \times 10^{-4}\text{ m}^2/\text{s}^{2-n}$, $n = 0.65$, regularized between $\nu_\infty = 1.0 \times 10^{-5}\text{ m}^2/\text{s}$ and $\nu_0 = 1.0 \times 10^{-2}\text{ m}^2/\text{s}$).
+
+Table~\ref{tab:res_1b_comp} compares the resolved flow extrema and solver stability metrics for both fluid formulations. Both runs satisfied strict transient stability and convergence targets, maintaining $\mathrm{Co}_{\max} \le 0.0029$, pressure residuals below $10^{-6}$, and velocity residuals below $10^{-10}$.
+
+\begin{table}[!htbp]
+\centering
+\singlespacing
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\caption{Quantitative Comparison of Stage 1B Newtonian and Herschel--Bulkley Rotational Flow at $t = 0.20\text{ s}$ ($\Omega = 60\text{ RPM}$, $e = 0.623$, $2,400$ Cells)}
+\label{tab:res_1b_comp}
+\begin{tabularx}{\textwidth}{lcccccc}
+\toprule
+\textbf{Fluid Model} & \textbf{$U_{\max}$ (m/s)} & \textbf{$p_{\min}$ ($\text{m}^2/\text{s}^2$)} & \textbf{$p_{\max}$ ($\text{m}^2/\text{s}^2$)} & \textbf{$\nu_{\text{eff}}$ Range ($\text{m}^2/\text{s}$)} & \textbf{$\mathrm{Co}_{\max}$} & \textbf{Press.\ / Vel.\ Res.} \\
+\midrule
+Newtonian ($\nu=10^{-4}$) & $0.1458$ & $-0.0004$ & $+0.0265$ & $1.00 \times 10^{-4}$ (const.) & $0.0029$ & $9.59\times 10^{-7}$ / $1.03\times 10^{-12}$ \\
+Herschel--Bulkley & $0.1378$ & $-0.0001$ & $+0.0200$ & $[1.81 \times 10^{-4},\; 1.00 \times 10^{-2}]$ & $0.0028$ & $9.52\times 10^{-7}$ / $5.46\times 10^{-11}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Figure~\ref{fig:res_stage1b} illustrates the physical divergence between Newtonian and yield-stress mud dynamics across the eccentric annulus:
+\begin{itemize}
+    \item \textbf{Broad Newtonian Diffusion (Figure~\ref{fig:res_1b_newt}):} Under constant viscosity, rotational momentum from the spinning inner pipe ($U_{\max} = 0.1458\text{ m/s}$) propagates smoothly across the entire radial clearance, driving fluid into the converging bottom gap and producing a hydrodynamic lubrication pressure wedge spanning $p \in [-0.0004, +0.0265]\text{ m}^2/\text{s}^2$.
+    \item \textbf{Localized Herschel--Bulkley Momentum Layer (Figure~\ref{fig:res_1b_hb}):} Introducing a finite yield stress confines rotational momentum to a thin sheared annulus directly surrounding the drillpipe ($U_{\max} = 0.1378\text{ m/s}$), while fluid motion in the wider upper clearance decays sharply. Because momentum penetration across the wide gap is suppressed by the high outer viscosity, the resulting lubrication pressure wedge ($p \in [-0.0001, +0.0200]\text{ m}^2/\text{s}^2$) is slightly lower in peak amplitude than in the constant-viscosity Newtonian run.
+    \item \textbf{Dual-Regime Effective Viscosity Field (Figure~\ref{fig:res_1b_nu}):} The spatially varying viscosity field $\nu_{\text{eff}}$ spans nearly two orders of magnitude across the cross-section. Intense velocity gradients adjacent to the rotating inner wall and within the constricted $5.08\text{ mm}$ bottom clearance exceed the yield threshold ($\tau > \tau_y$), shear-thinning the mud down to $\nu_{\text{eff}} = 1.81 \times 10^{-4}\text{ m}^2/\text{s}$. Conversely, in the low-shear upper annulus where $\tau < \tau_y$, effective viscosity saturates at the unyielded ceiling $\nu_0 = 1.00 \times 10^{-2}\text{ m}^2/\text{s}$, forming a rigid gelled plug core.
+\end{itemize}
+
+\begin{figure}[!htbp]
+    \centering
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/stage1B_Newtonian.foam.png}
+        \caption{Newtonian $|\mathbf{U}|$ ($\text{m/s}$).}
+        \label{fig:res_1b_newt}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/stage1B_HB_U.png}
+        \caption{Herschel--Bulkley $|\mathbf{U}|$ ($\text{m/s}$).}
+        \label{fig:res_1b_hb}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/stage1B_HB_nuEff.png}
+        \caption{Effective viscosity $\nu_{\text{eff}}$ ($\text{m}^2/\text{s}$).}
+        \label{fig:res_1b_nu}
+    \end{subfigure}
+    \caption{Stage 1B comparison of Newtonian and Herschel--Bulkley rotational flow fields at $t = 0.20\text{ s}$ ($\Omega = 60\text{ RPM}$, $e = 0.623$), highlighting localized near-pipe shear-thinning and upper-annulus unyielded plug formation.}
+    \label{fig:res_stage1b}
+\end{figure}
+
+\FloatBarrier
+% =========================================================================
+\section{Stage 1C: 3D Structured Mesh Verification and Turbulent Flow Analysis (\texttt{simpleFoam})}
+\label{sec:res_stage1c}
+
+In Stage 1C, the verified O-grid cross-section was extruded axially to $L = 0.9080\text{ m}$ ($\approx 33.7 D_h$) and tested under steady-state turbulent water flow ($\mathrm{Re} \approx 40,225$, $U_{\text{in}} = 1.5\text{ m/s}$, $\Omega = 60\text{ RPM}$) using \texttt{simpleFoam} with the standard $k\text{--}\varepsilon$ model. As detailed in the \texttt{checkMesh} audit and grid independence study in Table~\ref{tab:stage1c_grid} (Section~\ref{sec:geometry_meshing}), all three structured hexahedral grids passed with zero topological errors, maximum skewness $\le 0.305$, and maximum non-orthogonality of $38.55^\circ\text{--}38.57^\circ$---well below the $70^\circ$ finite-volume limit.
+
+Increasing grid resolution from Coarse ($92,160$ cells, $\Delta P/L = 412.3\text{ Pa/m}$) to Medium ($230,400$ cells, $\Delta P/L = 447.0\text{ Pa/m}$) resolved a $7.77\%$ discretization shift, whereas further doubling the mesh to Fine ($457,600$ cells, $\Delta P/L = 458.5\text{ Pa/m}$) changed the predicted frictional pressure gradient by only $2.51\%$. Satisfying the $< 3\%$ engineering grid-convergence criterion at half the computational cost of the Fine mesh confirms that the \textbf{$230,400$-cell Medium O-grid} achieves an optimal balance between numerical fidelity and transient multiphase feasibility.
+
+Figure~\ref{fig:res_stage1c} displays the structured cross-sectional O-grid topology at $z = 0.75\text{ m}$ and the converged axial velocity distribution ($U_z$) on the selected Medium grid. Even though fluid enters uniformly at $U_{\text{in}} = 1.5\text{ m/s}$, severe cross-sectional flow maldistribution develops along the eccentric wellbore:
+\begin{itemize}
+    \item \textbf{High-Velocity Upper Channeling:} Following the path of least hydraulic resistance, the carrier fluid diverts preferentially into the wide upper clearance, accelerating the core axial jet to approximately $1.8\text{ m/s}$ ($20\%$ above the mean inlet velocity).
+    \item \textbf{Low-Side Stagnation Zone:} Inside the narrow $5.08\text{ mm}$ lower clearance beneath the eccentric drillpipe, elevated viscous wall shear decelerates axial flow to near-stagnant levels ($\sim 3.5 \times 10^{-4}\text{ m/s}$ near the wall). This velocity deficit directly reproduces the low-side hydrodynamic dead zone where rock cuttings settle and compact into stationary beds in horizontal wells \citep{Osgouei2010, Shehab2015}.
+\end{itemize}
+
+\begin{figure}[!htbp]
+    \centering
+    \begin{subfigure}[b]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/stage1C_mesh_cross.png}
+        \caption{Cross-sectional O-grid mesh at $z = 0.75\text{ m}$.}
+        \label{fig:res_1c_mesh}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/stage1C_Uz_3D.png}
+        \caption{Axial velocity $U_z$ along the eccentric annulus.}
+        \label{fig:res_1c_uz}
+    \end{subfigure}
+    \caption{Stage 1C structured 4-block hexahedral mesh topology and converged turbulent axial velocity distribution ($U_{\text{in}} = 1.5\text{ m/s}$, $\Omega = 60\text{ RPM}$) on the selected Medium grid ($230,400$ cells).}
+    \label{fig:res_stage1c}
+\end{figure}
+
+\FloatBarrier
+% =========================================================================
+\section{Engineering Implications and Expected Outcomes for Stage 2 (FYP 2)}
+\label{sec:implications_fyp2}
+
+Synthesizing the verified Stage 1A--1C results provides direct physical insight into horizontal wellbore cleaning and establishes clear expectations for the Stage 2 Eulerian--Eulerian multiphase campaign (\texttt{twoPhaseEulerFoam}):
+
+\begin{enumerate}
+    \item \textbf{Dual-Regime Synergy of Herschel--Bulkley Drilling Muds:} Stage 1B demonstrates why yield-stress shear-thinning fluids outperform Newtonian water in horizontal hole cleaning \citep{Sorgun2010, Hajipour2020}. In the low-shear upper annulus, the high-viscosity unyielded plug core ($\nu_0 = 1.00 \times 10^{-2}\text{ m}^2/\text{s}$) supplies static gel suspension strength that slows particle settling when circulation drops. Simultaneously, drillpipe rotation generates intense local shear across the narrow $5.08\text{ mm}$ lower clearance, locally liquefying the mud ($\nu_{\text{eff}} = 1.81 \times 10^{-4}\text{ m}^2/\text{s}$) so tangential drag and the eccentric pressure wedge can erode compacted cuttings upward into the main stream.
+    \item \textbf{Necessity of Coupled Axial Flow and Pipe Rotation:} Stage 1C proves that axial circulation alone bypasses the narrow lower gap via upper-annulus flow channeling ($U_z \approx 1.8\text{ m/s}$ above the pipe vs.\ near-stagnant flow below it). Effective hole cleaning therefore depends on combining drillpipe rotation ($0\text{--}120\text{ RPM}$) to sweep solids out of the lower dead zone with sufficient axial velocity ($1.2\text{--}2.4\text{ m/s}$) to convect lifted particles axially out of the wellbore \citep{Khaled2020}.
+    \item \textbf{Expected Stage 2 Multiphase Deliverables:} Deploying the validated $230,400$-cell hexahedral mesh in \texttt{twoPhaseEulerFoam} with KTGF closures is expected to: (i) reproduce the \citet{Osgouei2010} Newtonian experimental pressure-drop ($\Delta P/L$) and annular cuttings concentration ($C_c\%$) benchmarks within $\pm 10\%$ error (Stage 2A), and (ii) quantify across the 16-run Herschel--Bulkley matrix (Stage 2B) the critical velocity--RPM combinations required to transition horizontal wellbore transport from a hazardous Stationary Bed to a Moving Bed and ultimately a Dispersed Suspension.
+\end{enumerate}
